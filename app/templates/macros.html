@@ -1,0 +1,5 @@
+{% macro badge(s) -%}
+{%- set m = {'NOT_REPLIED':'b-bad','REPLIED':'b-info','IN_PROGRESS':'b-warn','RESOLVED':'b-ok','simulated':'b-gray','planned':'b-gray','sent_confirmed':'b-ok','sent_unconfirmed':'b-warn','needs_operator':'b-bad','cancelled':'b-gray','failed_safe':'b-bad','pending_review':'b-warn','confirmed':'b-ok','rejected':'b-bad','open':'b-warn','done':'b-ok','accepted':'b-ok'} -%}
+<span class="badge {{ m.get(s,'b-gray') }}">{{ s|replace('_',' ') }}</span>
+{%- endmacro %}
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ user.csrf }}">{% endmacro %}

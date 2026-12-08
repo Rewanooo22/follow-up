@@ -1,0 +1,115 @@
+{
+ "summary": {
+  "model": "qwen3-0.6b-q8_0",
+  "n": 6,
+  "json_valid": 1.0,
+  "quote_verbatim_rate": 0.6666666666666666,
+  "label_P": 0.5,
+  "label_R": 0.143,
+  "label_F1": 0.222,
+  "mean_secs": 10.0
+ },
+ "rows": [
+  {
+   "id": "T01",
+   "lang": "en",
+   "secs": 10.7,
+   "json_ok": true,
+   "grounded_ok": false,
+   "quote_verbatim": false,
+   "labels": [],
+   "truth": [
+    "customer_request"
+   ],
+   "hit": 0,
+   "pred": 0,
+   "true": 1,
+   "error": null
+  },
+  {
+   "id": "T07",
+   "lang": "mixed",
+   "secs": 11.1,
+   "json_ok": true,
+   "grounded_ok": true,
+   "quote_verbatim": true,
+   "labels": [],
+   "truth": [
+    "status_inquiry"
+   ],
+   "hit": 0,
+   "pred": 0,
+   "true": 1,
+   "error": null
+  },
+  {
+   "id": "T13",
+   "lang": "en",
+   "secs": 9.0,
+   "json_ok": true,
+   "grounded_ok": true,
+   "quote_verbatim": true,
+   "labels": [
+    "deadline_notification"
+   ],
+   "truth": [
+    "customer_request",
+    "deadline_notification"
+   ],
+   "hit": 1,
+   "pred": 1,
+   "true": 2,
+   "error": null
+  },
+  {
+   "id": "T19",
+   "lang": "en",
+   "secs": 12.7,
+   "json_ok": true,
+   "grounded_ok": true,
+   "quote_verbatim": true,
+   "labels": [
+    "information_request"
+   ],
+   "truth": [
+    "payment_related"
+   ],
+   "hit": 0,
+   "pred": 1,
+   "true": 1,
+   "error": null
+  },
+  {
+   "id": "T25",
+   "lang": "ar",
+   "secs": 8.4,
+   "json_ok": true,
+   "grounded_ok": false,
+   "quote_verbatim": false,
+   "labels": [],
+   "truth": [
+    "customer_request"
+   ],
+   "hit": 0,
+   "pred": 0,
+   "true": 1,
+   "error": null
+  },
+  {
+   "id": "T33",
+   "lang": "ar",
+   "secs": 7.9,
+   "json_ok": true,
+   "grounded_ok": true,
+   "quote_verbatim": true,
+   "labels": [],
+   "truth": [
+    "document_submission"
+   ],
+   "hit": 0,
+   "pred": 0,
+   "true": 1,
+   "error": null
+  }
+ ]
+}

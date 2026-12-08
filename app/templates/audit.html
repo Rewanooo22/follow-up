@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% from "macros.html" import badge, csrf with context %}{% set title='History and audit' %}
+{% block body %}
+<div class="tabs" role="tablist">{% for k,l in [('audit','All administrative actions'),('cases','Case transitions'),('assignments','Assignments'),('deadlines','Deadline decisions'),('reminders','Reminder simulation'),('replies','Reply validation')] %}<a href="{{ url_for('audit_page', kind=k) }}" class="{{ 'on' if a.kind==k }}">{{ l }}</a>{% endfor %}</div>
+<div class="tablewrap"><table><thead><tr><th>When</th><th>By</th><th>Event</th><th>Target</th><th>Detail</th></tr></thead><tbody>
+{% for r in a.rows %}<tr><td class="small" style="white-space:nowrap">{{ fmt(r.ts_utc) }}</td><td class="small">{{ r.actor }}</td><td>{{ r.action|replace('_',' ') }}</td><td class="small mono">{{ r.target or '' }}</td><td class="small muted">{{ r.detail or '' }}</td></tr>
+{% else %}<tr><td colspan="5"><div class="empty">No records.</div></td></tr>{% endfor %}</tbody></table></div>
+<div class="pager"><span class="muted">{{ a.total }} record(s). Page {{ a.page }} of {{ a.pages }}. Records are append-only.</span>
+{% if a.page>1 %}<a class="btn" href="{{ url_for('audit_page', kind=a.kind, page=a.page-1) }}">Previous</a>{% endif %}{% if a.page<a.pages %}<a class="btn" href="{{ url_for('audit_page', kind=a.kind, page=a.page+1) }}">Next</a>{% endif %}</div>
+{% endblock %}

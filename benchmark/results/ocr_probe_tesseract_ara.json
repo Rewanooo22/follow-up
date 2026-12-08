@@ -1,0 +1,30 @@
+{
+ "naskh/clean": {
+  "lines": 24,
+  "CER_all": 0.395,
+  "CER_arabic_letters_only": 0.329,
+  "latin_digit_tokens_recovered": "4/49",
+  "ms_per_line": 302
+ },
+ "naskh/noisy": {
+  "lines": 24,
+  "CER_all": 0.585,
+  "CER_arabic_letters_only": 0.289,
+  "latin_digit_tokens_recovered": "4/49",
+  "ms_per_line": 312
+ },
+ "sans/clean": {
+  "lines": 24,
+  "CER_all": 0.304,
+  "CER_arabic_letters_only": 0.185,
+  "latin_digit_tokens_recovered": "4/49",
+  "ms_per_line": 349
+ },
+ "sans/noisy": {
+  "lines": 24,
+  "CER_all": 0.483,
+  "CER_arabic_letters_only": 0.223,
+  "latin_digit_tokens_recovered": "4/49",
+  "ms_per_line": 325
+ }
+}

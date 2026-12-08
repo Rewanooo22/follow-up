@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% from "macros.html" import badge, csrf with context %}{% set title='Settings and roles' %}
+{% block body %}
+<div class="grid g2">
+<div class="card"><h2>Users</h2><table><thead><tr><th>User</th><th>Role</th><th>Status</th>{% if can('manage_users') %}<th></th>{% endif %}</tr></thead><tbody>
+{% for u in users %}<tr><td>{{ u.username }}</td><td>{{ u.role }}</td><td>{{ 'active' if u.active else 'disabled' }}</td>{% if can('manage_users') %}<td><form method="post" action="{{ url_for('user_active', uid=u.id) }}" data-confirm="Change this user's access?">{{ csrf() }}<input type="hidden" name="active" value="{{ 0 if u.active else 1 }}"><button class="btn" type="submit">{{ 'Disable' if u.active else 'Enable' }}</button></form></td>{% endif %}</tr>{% endfor %}</tbody></table>
+{% if can('manage_users') %}<details><summary>Add a user</summary><form method="post" action="{{ url_for('create_user') }}">{{ csrf() }}<label for="nu">Username</label><input id="nu" name="username" required maxlength="64"><label for="np">Password (12+ characters)</label><input id="np" name="password" type="password" required minlength="12" autocomplete="new-password"><label for="nr">Role</label><select id="nr" name="role">{% for r in roles %}<option>{{ r }}</option>{% endfor %}</select><div class="actions"><button class="btn primary" type="submit">Create user</button></div></form></details>{% endif %}
+<p class="muted small">Employees do not need dashboard accounts (R17). Users here are dashboard staff only.</p></div>
+<div class="card"><h2>Role permissions</h2><table><thead><tr><th>Permission</th><th>Roles</th><th>Status</th></tr></thead><tbody>
+{% for k,v in perms.items() %}<tr><td>{{ k.replace('_',' ') }}</td><td>{{ v|join(', ') }}</td><td>{% if k in ('review_deadline','reopen_case') %}<span class="badge b-ok">CONFIRMED</span>{% elif k=='view' %}<span class="badge b-gray">default</span>{% else %}<span class="badge b-warn">ASSUMPTION</span>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+</div>
+<div class="card" style="margin-top:14px"><h2>Assumptions in use: NOT USER-CONFIRMED</h2><p class="muted small">Each is a configurable default for an open decision. None is a requirement until Rory approves it.</p>
+<table><thead><tr><th>Decision</th><th>Default in use</th><th>Where to change it</th></tr></thead><tbody>{% for a,b,c in assumptions %}<tr><td class="mono small">{{ a }}</td><td>{{ b }}</td><td class="small mono">{{ c }}</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

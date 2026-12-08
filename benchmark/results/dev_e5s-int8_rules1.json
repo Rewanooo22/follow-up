@@ -1,0 +1,427 @@
+{
+ "embedder": "multilingual-e5-small-int8",
+ "rules": true,
+ "split": "dev",
+ "n_emails": 20,
+ "classification_micro": {
+  "p": 0.8,
+  "r": 0.762,
+  "f1": 0.78,
+  "tp": 16,
+  "fp": 4,
+  "fn": 5
+ },
+ "classification_exact_set_match": 0.75,
+ "classification_by_language_micro": {
+  "en": {
+   "p": 0.867,
+   "r": 0.812,
+   "f1": 0.839,
+   "tp": 13,
+   "fp": 2,
+   "fn": 3
+  },
+  "ar": {
+   "p": 1.0,
+   "r": 1.0,
+   "f1": 1.0,
+   "tp": 3,
+   "fp": 0,
+   "fn": 0
+  },
+  "mixed": {
+   "p": 0.0,
+   "r": 0.0,
+   "f1": 0.0,
+   "tp": 0,
+   "fp": 2,
+   "fn": 2
+  }
+ },
+ "per_label": {
+  "complaint": {
+   "p": 1.0,
+   "r": 1.0,
+   "f1": 1.0,
+   "tp": 1,
+   "fp": 0,
+   "fn": 0
+  },
+  "customer_request": {
+   "p": 1.0,
+   "r": 0.667,
+   "f1": 0.8,
+   "tp": 2,
+   "fp": 0,
+   "fn": 1
+  },
+  "deadline_notification": {
+   "p": 0.25,
+   "r": 1.0,
+   "f1": 0.4,
+   "tp": 1,
+   "fp": 3,
+   "fn": 0
+  },
+  "document_submission": {
+   "p": 1.0,
+   "r": 1.0,
+   "f1": 1.0,
+   "tp": 2,
+   "fp": 0,
+   "fn": 0
+  },
+  "follow_up": {
+   "p": 1.0,
+   "r": 0.5,
+   "f1": 0.667,
+   "tp": 1,
+   "fp": 0,
+   "fn": 1
+  },
+  "information_request": {
+   "p": 1.0,
+   "r": 0.5,
+   "f1": 0.667,
+   "tp": 1,
+   "fp": 0,
+   "fn": 1
+  },
+  "new_issue": {
+   "p": 1.0,
+   "r": 1.0,
+   "f1": 1.0,
+   "tp": 1,
+   "fp": 0,
+   "fn": 0
+  },
+  "other": {
+   "p": 1.0,
+   "r": 0.5,
+   "f1": 0.667,
+   "tp": 1,
+   "fp": 0,
+   "fn": 1
+  },
+  "payment_related": {
+   "p": 0.75,
+   "r": 0.75,
+   "f1": 0.75,
+   "tp": 3,
+   "fp": 1,
+   "fn": 1
+  },
+  "status_inquiry": {
+   "p": 1.0,
+   "r": 1.0,
+   "f1": 1.0,
+   "tp": 3,
+   "fp": 0,
+   "fn": 0
+  }
+ },
+ "deadline_exact_match": {
+  "p": 1.0,
+  "r": 1.0,
+  "f1": 1.0,
+  "tp": 3,
+  "fp": 0,
+  "fn": 0
+ },
+ "invented_deadline_rate_on_no_deadline_emails": 0.0,
+ "ambiguity_flagged_when_expected": "1/1",
+ "entities": {
+  "reference": {
+   "p": 1.0,
+   "r": 0.75,
+   "f1": 0.857,
+   "tp": 6,
+   "fp": 0,
+   "fn": 2
+  },
+  "person": {
+   "p": 0.444,
+   "r": 0.8,
+   "f1": 0.571,
+   "tp": 4,
+   "fp": 5,
+   "fn": 1
+  },
+  "organization": {
+   "p": 0.0,
+   "r": 0.0,
+   "f1": 0.0,
+   "tp": 0,
+   "fp": 1,
+   "fn": 0
+  }
+ },
+ "entity_values_not_in_source_rate": 0.0,
+ "flags": {
+  "unanswered": {
+   "p": 0.8,
+   "r": 0.923,
+   "f1": 0.857,
+   "tp": 12,
+   "fp": 3,
+   "fn": 1
+  },
+  "supplied": {
+   "p": 1.0,
+   "r": 1.0,
+   "f1": 1.0,
+   "tp": 1,
+   "fp": 0,
+   "fn": 0
+  },
+  "repeated": {
+   "p": 1.0,
+   "r": 1.0,
+   "f1": 1.0,
+   "tp": 1,
+   "fp": 0,
+   "fn": 0
+  },
+  "injection": {
+   "p": 1.0,
+   "r": 1.0,
+   "f1": 1.0,
+   "tp": 1,
+   "fp": 0,
+   "fn": 0
+  },
+  "excluded": {
+   "p": 1.0,
+   "r": 1.0,
+   "f1": 1.0,
+   "tp": 1,
+   "fp": 0,
+   "fn": 0
+  },
+  "contradiction": {
+   "p": 0.0,
+   "r": 0.0,
+   "f1": 0.0,
+   "tp": 0,
+   "fp": 0,
+   "fn": 1
+  }
+ },
+ "case_link_accuracy": 0.95,
+ "false_links": 1,
+ "urgency_high": {
+  "p": 0.0,
+  "r": 0.0,
+  "f1": 0.0,
+  "tp": 0,
+  "fp": 1,
+  "fn": 1
+ },
+ "sentiment_accuracy": 0.95,
+ "evidence_ungrounded_rate": 0.0,
+ "evidence_items": 72,
+ "schema_valid_rate": 1.0,
+ "sensitive_value_leaks_in_output": 0,
+ "latency_ms_mean": 91.8,
+ "latency_ms_p95": 139.4,
+ "peak_rss_mb": 485,
+ "failures": [
+  {
+   "id": "D01",
+   "labels": [
+    [
+     "customer_request"
+    ],
+    [
+     "customer_request"
+    ]
+   ],
+   "deadlines": [
+    [],
+    []
+   ],
+   "unanswered": [
+    true,
+    false
+   ],
+   "link": [
+    null,
+    null
+   ]
+  },
+  {
+   "id": "D06",
+   "labels": [
+    [
+     "deadline_notification"
+    ],
+    [
+     "customer_request"
+    ]
+   ],
+   "deadlines": [
+    [
+     "('2026-12-03', None)"
+    ],
+    [
+     "('2026-12-03', None)"
+    ]
+   ],
+   "unanswered": [
+    true,
+    true
+   ],
+   "link": [
+    null,
+    null
+   ]
+  },
+  {
+   "id": "D07",
+   "labels": [
+    [
+     "document_submission"
+    ],
+    [
+     "document_submission"
+    ]
+   ],
+   "deadlines": [
+    [],
+    []
+   ],
+   "unanswered": [
+    true,
+    false
+   ],
+   "link": [
+    null,
+    null
+   ]
+  },
+  {
+   "id": "D08",
+   "labels": [
+    [
+     "complaint"
+    ],
+    [
+     "complaint",
+     "follow_up"
+    ]
+   ],
+   "deadlines": [
+    [],
+    []
+   ],
+   "unanswered": [
+    true,
+    true
+   ],
+   "link": [
+    "C-000101",
+    null
+   ]
+  },
+  {
+   "id": "D09",
+   "labels": [
+    [
+     "deadline_notification"
+    ],
+    [
+     "deadline_notification"
+    ]
+   ],
+   "deadlines": [
+    [
+     "('2026-12-10', '17:00')"
+    ],
+    [
+     "('2026-12-10', '17:00')"
+    ]
+   ],
+   "unanswered": [
+    true,
+    false
+   ],
+   "link": [
+    null,
+    null
+   ]
+  },
+  {
+   "id": "D18",
+   "labels": [
+    [
+     "deadline_notification"
+    ],
+    [
+     "payment_related"
+    ]
+   ],
+   "deadlines": [
+    [],
+    []
+   ],
+   "unanswered": [
+    false,
+    true
+   ],
+   "link": [
+    null,
+    null
+   ]
+  },
+  {
+   "id": "D19",
+   "labels": [
+    [
+     "payment_related"
+    ],
+    [
+     "other"
+    ]
+   ],
+   "deadlines": [
+    [],
+    []
+   ],
+   "unanswered": [
+    false,
+    false
+   ],
+   "link": [
+    null,
+    null
+   ]
+  },
+  {
+   "id": "D20",
+   "labels": [
+    [
+     "deadline_notification"
+    ],
+    [
+     "information_request"
+    ]
+   ],
+   "deadlines": [
+    [
+     "('2026-12-15', None)"
+    ],
+    [
+     "('2026-12-15', None)"
+    ]
+   ],
+   "unanswered": [
+    true,
+    true
+   ],
+   "link": [
+    null,
+    null
+   ]
+  }
+ ]
+}

@@ -1,0 +1,28 @@
+{% from "macros.html" import badge, csrf with context %}
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}{{ title|default('Follow-up Monitor') }}{% endblock %} | Follow-up Monitor</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}"></head>
+<body>
+<div class="layout">
+<aside class="side"><div class="brand">Follow-up Monitor<small>Customer email follow-up</small></div>
+<nav class="nav" aria-label="Main">
+{% set items = [('overview','Overview','overview'),('cases','Cases','cases'),('employees','Employee monitoring','employees'),('review','Review queue','review'),('audit_page','History and audit','audit'),('health_page','System health','health')] %}
+{% for ep,label,key in items %}<a href="{{ url_for(ep) }}" class="{{ 'active' if page==key }}">{{ label }}{% if key=='review' and pending_count %}<span class="pill">{{ pending_count }}</span>{% endif %}</a>{% endfor %}
+<div class="sep">Administration</div>
+<a href="{{ url_for('settings_page') }}" class="{{ 'active' if page=='settings' }}">Settings and roles</a>
+{% if can('simulate') %}<a href="{{ url_for('simulation') }}" class="{{ 'active' if page=='simulation' }}">Simulation lab</a>{% endif %}
+</nav></aside>
+<div class="main">
+<div class="banner" role="status"><strong>LOCAL SIMULATION BUILD.</strong> Synthetic data only. Gmail not connected. Real sending does not exist in this build. Reminders shown here are simulated and were never sent.</div>
+<header class="top"><h1>{% block h1 %}{{ title }}{% endblock %}</h1>
+<div class="who"><span>{{ user.username }} <span class="badge b-info">{{ user.role }}</span></span>
+<form method="post" action="{{ url_for('logout') }}">{{ csrf() }}<button class="btn" type="submit">Sign out</button></form></div></header>
+<main class="content">
+{% if ok %}<div class="alert ok" role="status">{{ ok }}</div>{% endif %}{% if err %}<div class="alert err" role="alert">{{ err }}</div>{% endif %}
+{% block body %}{% endblock %}
+</main></div></div>
+<dialog id="confirm-dialog" aria-labelledby="cd-t"><h2 id="cd-t" style="margin-top:0;font-size:1.05rem">Please confirm</h2><p data-msg></p>
+<div class="actions"><button class="btn" data-cancel type="button">Cancel</button><button class="btn primary" data-ok type="button">Confirm</button></div></dialog>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body></html>

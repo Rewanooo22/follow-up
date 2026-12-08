@@ -1,0 +1,7 @@
+{
+ "note": "Pinned pre-trained models. Weights are downloaded ONCE by scripts/fetch_models.py, then used offline. No training or fine-tuning.",
+ "embedding": {"repo": "intfloat/multilingual-e5-small", "revision": "614241f622", "license": "MIT (HF model card metadata, checked 2026-12-01)",
+   "files": ["onnx/model_qint8_avx512_vnni.onnx", "onnx/model.onnx", "onnx/tokenizer.json"], "params": 117654272},
+ "optional_llm": {"engine": "Ollama or llama.cpp on 127.0.0.1", "model_recommended_for_testing": "Qwen3-4B or Qwen3-8B (Apache-2.0)",
+   "status": "NOT RUN on the build machine (1 GB RAM). Must be benchmarked on the target machine with benchmark/run_benchmark.py before adoption."}
+}

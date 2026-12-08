@@ -1,0 +1,26 @@
+{% from "macros.html" import csrf with context %}
+{% set ai = ai_for_case(c.id) %}
+<div class="card" id="ai-insights"><h2>AI suggestions <span class="badge b-gray">not verified facts</span></h2>
+{% if not ai.enabled %}
+<p class="muted">The local AI engine is switched off. Everything else on this page works without it.</p>
+{% elif not ai.row %}
+<p class="muted">No analysis yet.</p>
+{% elif ai.row.status != 'ok' %}
+<p class="muted">The last analysis failed ({{ ai.row.error }}). The case is unaffected.</p>
+{% else %}{% set u = ai.row.u %}
+<table><tbody>
+<tr><th style="width:30%">Summary</th><td>{{ u.summary or 'None' }}</td></tr>
+<tr><th>Detected intent</th><td>{% for l in u.labels %}<span class="badge b-gray">{{ l.label }} {{ '%.0f'|format(l.score*100) }}%</span> {% endfor %}</td></tr>
+<tr><th>Customer waiting</th><td>{{ 'Yes' if u.waiting_for_response else 'No / unknown' }}; urgency {{ u.urgency }}; sentiment {{ u.sentiment }}</td></tr>
+<tr><th>Suggested next action</th><td>{{ u.action_required or 'None' }}</td></tr>
+{% if u.missing_information %}<tr><th>Outstanding</th><td>{% for m in u.missing_information %}{{ m }}<br>{% endfor %}</td></tr>{% endif %}
+<tr><th>Possible deadlines</th><td>{% for d in u.deadlines if d.is_deadline_cue %}<div>&ldquo;{{ d.phrase }}&rdquo; &rarr; {{ d.resolved_date or 'not resolved' }}{% if d.resolved_time %} {{ d.resolved_time }}{% endif %} <span class="badge b-gray">pending Admin review</span> <span class="muted small">heuristic score {{ '%.0f'|format(d.confidence*100) }}% (not a probability){% if d.ambiguity %}, ambiguous: {{ d.ambiguity|join('; ') }}{% endif %}. Evidence: &ldquo;{{ d.evidence.text }}&rdquo;</span></div>{% else %}None found{% endfor %}</td></tr>
+{% if u.case_links %}<tr><th>Related cases</th><td>{% for l in u.case_links %}{{ l.case_ref }} ({{ l.strength }}): {{ l.signals|join('; ') }}<br>{% endfor %}</td></tr>{% endif %}
+{% if u.findings %}<tr><th>Warnings</th><td>{% for f in u.findings %}<div><span class="badge b-gray">{{ f.kind }}</span> {{ f.detail }}</div>{% endfor %}</td></tr>{% endif %}
+<tr><th>Review</th><td>{{ 'Human review recommended: ' ~ (u.review_reasons|join('; ')) if u.needs_human_review else 'No review flags' }}. Status: {{ ai.row.review_status }}</td></tr>
+<tr><th>Processing</th><td class="muted small">{{ u.model }}, {{ u.processing_version }}, {{ ai.row.duration_ms }} ms, {{ ai.row.created_utc }}. Confidence {{ '%.0f'|format(u.confidence*100) }}% is a heuristic score, not a probability.</td></tr>
+</tbody></table>
+{% if ai.row.review_status == 'UNREVIEWED' and can('ai_review') %}<form method="post" action="{{ url_for('ai_review', case_id=c.id) }}" style="display:inline">{{ csrf() }}<button class="btn" type="submit">Mark as reviewed by a person</button></form>{% endif %}
+{% endif %}
+{% if ai.enabled and can('ai_analyze') %}<form method="post" action="{{ url_for('ai_analyze', case_id=c.id) }}">{{ csrf() }}<button class="btn" type="submit">Run AI analysis</button></form>{% endif %}
+</div>

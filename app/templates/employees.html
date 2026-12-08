@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% from "macros.html" import badge, csrf with context %}{% set title='Employee monitoring' %}
+{% block body %}
+<div class="alert note small">These are plain counts, not performance scores. Numbers are only what the system recorded in this local build. A case with no update is not proof an employee did nothing.</div>
+<div class="tablewrap"><table><thead><tr><th>Employee</th><th>Manager</th><th>Open</th><th>Not replied</th><th>In progress</th><th>Past {{ unresolved.OVERDUE_NO_REPLY_HOURS }}h, no update</th><th>Oldest open since</th><th>Resolved</th><th>Reminders (sim.)</th><th>Replies accepted / rejected</th></tr></thead><tbody>
+{% for e in rows %}<tr><td><a href="{{ url_for('cases', assignee=e.id) }}">{{ e.name }}</a><div class="muted small">{{ e.email }}</div></td><td class="small">{{ e.manager_name or '' }}</td><td>{{ e.open_cases }}</td><td>{{ e.not_replied }}</td><td>{{ e.in_progress }}</td><td>{{ e.past_48h_no_update }}</td><td class="small">{{ fmt(e.oldest_open_since) if e.oldest_open_since else '' }}</td><td>{{ e.resolved }}</td><td>{{ e.reminders_simulated }}</td><td>{{ e.replies_accepted }} / {{ e.replies_rejected }}</td></tr>
+{% else %}<tr><td colspan="10"><div class="empty">No employees in the directory.</div></td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

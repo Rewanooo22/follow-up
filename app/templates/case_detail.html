@@ -1,0 +1,59 @@
+{% extends "base.html" %}{% from "macros.html" import badge, csrf with context %}{% set c = d.case %}{% set title = c.case_code %}
+{% block h1 %}{{ c.case_code }} <span class="muted" style="font-weight:400">{{ c.subject }}</span> {{ badge(c.status) }}{% endblock %}
+{% block body %}
+{% include "_ai_insights.html" %}
+<div class="grid g2">
+<div class="card"><h2>Summary</h2>
+<table><tbody>
+<tr><th style="width:38%">Employee</th><td>{{ c.assignee_name or 'Unassigned' }} {% if c.assignee_email %}<span class="muted small">{{ c.assignee_email }}</span>{% endif %}</td></tr>
+<tr><th>Created</th><td>{{ fmt(c.created_utc) }}</td></tr>
+<tr><th>Follow-up timer started</th><td>{{ fmt(c.timer_start_utc) }} <span class="muted small">(restarts only at a valid employee reply or a reopen)</span></td></tr>
+{% if d.next_reminder %}<tr><th>Next reminder due</th><td>{{ fmt(d.next_reminder.due_utc) }}{% if d.next_reminder.delayed %}, delayed to {{ fmt(d.next_reminder.send_at_utc) }} (next permitted window){% endif %} <span class="badge b-gray">simulated only</span></td></tr>{% endif %}
+{% if c.resolved_utc %}<tr><th>Resolved</th><td>{{ fmt(c.resolved_utc) }}</td></tr>{% endif %}
+{% if c.reopened_count %}<tr><th>Reopened</th><td>{{ c.reopened_count }} time(s)</td></tr>{% endif %}
+</tbody></table>
+<p class="muted small">Status changes only through a validated employee reply (R9). There is no manual status override.</p>
+{% if can('assign') and c.status!='RESOLVED' %}
+<h3>Assignment</h3>
+<form method="post" action="{{ url_for('assign_case', case_id=c.id) }}" data-confirm="Change the assignment? Active reply REFs for this case will be revoked.">{{ csrf() }}
+<select name="employee_id" aria-label="Employee"><option value="none">Unassigned</option>{% for e in emps %}<option value="{{ e.id }}" {{ 'selected' if c.assigned_employee_id==e.id }}>{{ e.name }}</option>{% endfor %}</select>
+<button class="btn primary" type="submit">Save assignment</button></form>{% endif %}
+{% if c.status=='RESOLVED' and can('reopen_case') %}
+<h3>Reopen</h3><form method="post" action="{{ url_for('reopen_case', case_id=c.id) }}" data-confirm="Reopen this case under the same Case ID? Status becomes NOT REPLIED with a new timer.">{{ csrf() }}<button class="btn danger" type="submit">Reopen case (Admin)</button></form>
+<p class="muted small">After reopening: NOT REPLIED with a new timer. ASSUMPTION - NOT USER-CONFIRMED (D7/P5).</p>{% endif %}
+</div>
+<div class="card"><h2>Deadlines</h2>
+<div class="alert warn small">{{ v4_notice }}</div>
+{% if d.deadlines %}<table><thead><tr><th>#</th><th>When</th><th>Status</th><th>Quote</th><th>By</th></tr></thead><tbody>
+{% for v in d.deadlines %}<tr><td>{{ v.deadline_id }}.v{{ v.version }}</td><td>{{ fmt(v.interpreted_utc, not v.date_only) }}</td><td>{{ badge(v.validation_status) }}</td><td class="small">{{ v.original_quote }}{% if v.justification %}<br><span class="muted">Justification: {{ v.justification }}</span>{% endif %}</td><td class="small">{{ v.approver or '' }}</td></tr>{% endfor %}</tbody></table>
+{% else %}<div class="empty">No deadlines recorded.</div>{% endif %}
+{% if can('propose_deadline') %}<details><summary>Propose a deadline</summary>
+<form method="post" action="{{ url_for('propose_deadline', case_id=c.id) }}">{{ csrf() }}
+<label for="q1">Original customer quote (required)</label><textarea id="q1" name="quote" required maxlength="500"></textarea>
+<label for="w1">Date (YYYY-MM-DD, date only gets 09:00) or date and time (YYYY-MM-DDTHH:MM)</label><input id="w1" name="when" required>
+<label for="s1">Source email</label><select id="s1" name="source_email_id"><option value="">None</option>{% for e in d.emails %}<option value="{{ e.id }}">#{{ e.id }} {{ e.subject }}</option>{% endfor %}</select>
+<div class="actions"><button class="btn primary" type="submit">Propose (pending Admin review)</button></div></form></details>{% endif %}
+</div></div>
+
+<div class="card" style="margin-top:14px"><h2>Customer email timeline</h2>
+{% if d.emails %}<ul class="timeline">{% for e in d.emails %}<li><strong>{{ e.subject }}</strong> <span class="muted small">from {{ e.from_addr }} at {{ fmt(e.received_utc) }} {% if e.copies>1 %}<span class="badge b-info">{{ e.copies }} delivery copies, one email</span>{% endif %}{% if e.body_masked_count %}<span class="badge b-warn">{{ e.body_masked_count }} sensitive value(s) masked</span>{% endif %}</span>
+<div class="small" style="white-space:pre-wrap;margin-top:4px">{{ e.body }}</div></li>{% endfor %}</ul>{% else %}<div class="empty">No emails.</div>{% endif %}</div>
+
+<div class="grid g2" style="margin-top:14px">
+<div class="card"><h2>Reminders <span class="badge b-gray">SIMULATED</span></h2>
+{% if d.outbox %}<table><thead><tr><th>Code</th><th>State</th><th>Due</th><th></th></tr></thead><tbody>{% for o in d.outbox %}<tr><td class="mono small">{{ o.outbox_code }}</td><td>{{ badge(o.state) }}{% if o.state in ('sent_confirmed','sent_unconfirmed') %} <span class="badge b-info">SYNTHETIC</span>{% endif %}</td><td class="small">{{ fmt(o.due_utc) }}</td>
+<td>{% if can('cancel_outbox') and o.state in ('simulated','planned') %}<form method="post" action="{{ url_for('cancel_outbox', oid=o.id) }}" data-confirm="Cancel this simulated reminder and revoke its REF?">{{ csrf() }}<button class="btn danger" type="submit">Cancel</button></form>{% endif %}</td></tr>{% endfor %}</tbody></table>
+{% else %}<div class="empty">No reminders yet.</div>{% endif %}</div>
+<div class="card"><h2>Employee replies</h2>
+{% if d.replies %}<table><thead><tr><th>When</th><th>From</th><th>Result</th></tr></thead><tbody>{% for r in d.replies %}<tr><td class="small">{{ fmt(r.created_utc) }}</td><td class="small">{{ r.from_addr }}</td><td>{{ badge('accepted' if r.accepted else 'rejected') }} <span class="small muted">{{ r.reason }}{% if r.status_applied %} ({{ r.status_applied }}){% endif %}</span></td></tr>{% endfor %}</tbody></table>
+{% else %}<div class="empty">No replies.</div>{% endif %}<p class="muted small">Authentication evidence in this build is simulated input, not real Gmail verification.</p></div>
+</div>
+
+<div class="grid g2" style="margin-top:14px">
+<div class="card"><h2>Notes</h2>{% for n in d.notes %}<p class="small"><strong>{{ n.author }}</strong> <span class="muted">{{ fmt(n.ts_utc) }}</span><br>{{ n.body }}</p>{% else %}<div class="empty">No notes.</div>{% endfor %}
+{% if can('note') %}<form method="post" action="{{ url_for('add_note', case_id=c.id) }}">{{ csrf() }}<label for="nb">Add a note</label><textarea id="nb" name="body" required maxlength="2000"></textarea><div class="actions"><button class="btn" type="submit">Add note</button></div></form>{% endif %}</div>
+<div class="card"><h2>Assignment history</h2>{% if d.assignments %}<table><tbody>{% for a in d.assignments %}<tr><td class="small muted">{{ fmt(a.ts_utc) }}</td><td>{{ a.from_name or 'Unassigned' }} to {{ a.to_name or 'Unassigned' }}</td><td class="small">{{ a.actor }}</td></tr>{% endfor %}</tbody></table>{% else %}<div class="empty">Never assigned.</div>{% endif %}</div>
+</div>
+<div class="card" style="margin-top:14px"><h2>Audit history of this case</h2>
+<table><thead><tr><th>When</th><th>Event</th><th>By</th><th>Detail</th></tr></thead><tbody>{% for e in d.events|reverse %}<tr><td class="small muted" style="white-space:nowrap">{{ fmt(e.ts_utc) }}</td><td>{{ e.kind|replace('_',' ') }}</td><td class="small">{{ e.actor }}</td><td class="small muted">{{ e.detail or '' }}</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

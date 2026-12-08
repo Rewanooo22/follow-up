@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% from "macros.html" import badge, csrf with context %}{% set title='System health' %}
+{% block body %}
+<div class="grid g4">
+<div class="card kpi"><div class="n">{{ 'OK' if h.db_ok else 'DOWN' }}</div><div class="l">Database (SQLite, local)</div><div class="h">{{ h.migrations|length }} migrations applied</div></div>
+<div class="card kpi"><div class="n">Disabled</div><div class="l">Email integration (Gmail)</div><div class="h">Not connected. Phase 2 needs separate approval.</div></div>
+<div class="card kpi"><div class="n">Disabled</div><div class="l">AI analysis (Claude)</div><div class="h">Deferred. All analysis is by humans.</div></div>
+<div class="card kpi"><div class="n">Disabled</div><div class="l">Real sending</div><div class="h">No sender exists in this build. Kill switch: {{ 'engaged' if h.settings.kill_switch=='1' else 'released' }}</div></div>
+<div class="card kpi"><div class="n">{{ h.failed_jobs|length }}</div><div class="l">Failed jobs (last 15)</div></div>
+<div class="card kpi"><div class="n small" style="font-size:1.05rem">{{ fmt(h.last_scheduler_tick) if h.last_scheduler_tick else 'never' }}</div><div class="l">Last scheduler run (Simulation lab)</div><div class="h">The scheduler runs only when started from the Simulation lab or the CLI.</div></div>
+<div class="card kpi"><div class="n" style="font-size:1.05rem">{{ 'NOT TESTED' }}</div><div class="l">TV1 (DKIM/DMARC) and TV2 (Gmail Sent)</div><div class="h">Both are required before Phase 3. Neither has been tested.</div></div>
+<div class="card kpi {{ 'warn' if h.open_cases_with_expiring_content }}"><div class="n">{{ h.open_cases_with_expiring_content }}</div><div class="l">Open-case emails past one year, content held</div><div class="h">U2 unresolved</div></div>
+</div>
+<div class="grid g2" style="margin-top:14px">
+<div class="card"><h2>Synchronisation (synthetic source)</h2>{% if h.sync %}<table><thead><tr><th>Source</th><th>Last OK</th><th>Items</th><th>Last error</th></tr></thead><tbody>{% for s in h.sync %}<tr><td>{{ s.source }}</td><td class="small">{{ fmt(s.last_ok_utc) if s.last_ok_utc }}</td><td>{{ s.items_total }}</td><td class="small">{{ s.last_error or '' }}</td></tr>{% endfor %}</tbody></table>{% else %}<div class="empty">No synchronisation has run yet.</div>{% endif %}</div>
+<div class="card"><h2>Recent jobs</h2>{% if h.jobs %}<table><thead><tr><th>Job</th><th>Started</th><th>Result</th></tr></thead><tbody>{% for j in h.jobs %}<tr><td>{{ j.job }}</td><td class="small">{{ fmt(j.started_utc) }}</td><td>{% if j.ok==1 %}<span class="badge b-ok">ok</span>{% elif j.ok==0 %}<span class="badge b-bad">failed</span>{% else %}<span class="badge b-gray">running</span>{% endif %}</td></tr>{% endfor %}</tbody></table>{% else %}<div class="empty">No jobs yet.</div>{% endif %}</div>
+<div class="card"><h2>Budget (R19, CONFIRMED values)</h2><p>Spent: ${{ '%.2f'|format(h.budget.spent) }} of ${{ h.budget.max }}. Alerts at ${{ h.budget.alerts|join(' and $') }}. Non-essential AI stops at ${{ h.budget.stop_nonessential }}. Hard cutoff ${{ h.budget.max }}. No auto reload.</p><p class="muted small">No AI is connected, so spend is zero. Enforcement is deferred with the API work.</p></div>
+<div class="card"><h2>Configuration</h2><table><tbody>{% for k,v in h.settings.items() %}<tr><td class="mono small">{{ k }}</td><td>{{ v }}</td></tr>{% endfor %}<tr><td class="mono small">timezone</td><td>{{ tzname }} <span class="badge b-warn">ASSUMPTION</span></td></tr><tr><td class="mono small">company_domain</td><td>{{ unresolved.COMPANY_DOMAIN or '(not set; reply authentication fails closed)' }}</td></tr></tbody></table>
+<h3>Row counts</h3><table><tbody>{% for k,v in h.counts.items() %}<tr><td>{{ k }}</td><td>{{ v }}</td></tr>{% endfor %}</tbody></table></div>
+</div>
+{% endblock %}

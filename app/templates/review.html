@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% from "macros.html" import badge, csrf with context %}{% set title='Review queue' %}
+{% block body %}
+<div class="card"><h2>Items needing a person</h2>
+{% if q['items'] %}<table><thead><tr><th>Type</th><th>Case</th><th>Detail</th><th>Created</th><th>Action</th></tr></thead><tbody>
+{% for i in q['items'] %}<tr><td>{{ i.kind|replace('_',' ') }}</td><td>{% if i.case_id %}<a href="{{ url_for('case_page', case_id=i.case_id) }}" class="mono">{{ i.case_code }}</a>{% endif %}</td><td class="small">{{ i.detail }}</td><td class="small">{{ fmt(i.created_utc) }}</td>
+<td>{% if i.kind=='customer_email_after_resolution' %}{% if can('reopen_case') %}<a class="btn" href="{{ url_for('case_page', case_id=i.case_id) }}">Open case to reopen</a>{% else %}<span class="muted small">Admin decides</span>{% endif %}
+{% elif i.kind in ('manual_assignment_needed','reminder_due_unassigned') and i.case_id %}<a class="btn" href="{{ url_for('case_page', case_id=i.case_id) }}">Assign</a>
+{% elif can('resolve_review') %}<form method="post" action="{{ url_for('resolve_review', item_id=i.id) }}" data-confirm="Close this review item?">{{ csrf() }}<input name="resolution" placeholder="Resolution note" required maxlength="500"><button class="btn" type="submit">Close</button></form>{% endif %}</td></tr>{% endfor %}</tbody></table>
+{% else %}<div class="empty">Nothing is waiting for review.</div>{% endif %}</div>
+
+<div class="card" style="margin-top:14px"><h2>Deadlines pending review (Admin only)</h2>
+<div class="alert warn small">{{ v4_notice }}</div>
+{% if q.pending_deadlines %}<table><thead><tr><th>Case</th><th>Customer quote</th><th>Interpreted</th><th>Decision</th></tr></thead><tbody>
+{% for v in q.pending_deadlines %}<tr><td><a class="mono" href="{{ url_for('case_page', case_id=v.case_id) }}">{{ v.case_code }}</a></td><td class="small">{{ v.original_quote }}</td><td>{{ fmt(v.interpreted_utc, not v.date_only) }}{% if v.date_only %} <span class="muted small">(date only, 09:00 default)</span>{% endif %}</td>
+<td>{% if can('review_deadline') %}
+<form method="post" action="{{ url_for('decide_deadline', deadline_id=v.deadline_id) }}" data-confirm="Record this decision? It becomes a new permanent version.">{{ csrf() }}<input type="hidden" name="expected_version" value="{{ v.version }}">
+<select name="action" aria-label="Action"><option value="confirm">Confirm</option><option value="reject">Reject (justification)</option><option value="correct">Correct date</option><option value="set_manually">Set manually (justification)</option></select>
+<input name="new_when" placeholder="new date (YYYY-MM-DD)" aria-label="New date"><input name="justification" placeholder="Justification" aria-label="Justification"><button class="btn primary" type="submit">Record</button></form>
+{% else %}<span class="muted small">Only the Admin can decide deadlines.</span>{% endif %}</td></tr>{% endfor %}</tbody></table>
+{% else %}<div class="empty">No deadlines are waiting.</div>{% endif %}</div>
+
+<div class="grid g2" style="margin-top:14px">
+<div class="card"><h2>Rejected or suspicious replies</h2>{% if q.bad_replies %}<table><thead><tr><th>When</th><th>From</th><th>Reason</th></tr></thead><tbody>{% for r in q.bad_replies %}<tr><td class="small">{{ fmt(r.created_utc) }}</td><td class="small">{{ r.from_addr }}</td><td class="small">{{ r.reason }}{% if r.case_code %} <a class="mono" href="{{ url_for('case_page', case_id=r.case_id) }}">{{ r.case_code }}</a>{% endif %}</td></tr>{% endfor %}</tbody></table>{% else %}<div class="empty">None.</div>{% endif %}</div>
+<div class="card"><h2>Operator attention (simulated)</h2>{% if q.needs_operator %}<table><tbody>{% for o in q.needs_operator %}<tr><td class="mono small">{{ o.outbox_code }}</td><td><a href="{{ url_for('case_page', case_id=o.case_id) }}">{{ o.case_code }}</a></td><td>{{ badge(o.state) }}</td></tr>{% endfor %}</tbody></table>{% else %}<div class="empty">None.</div>{% endif %}<p class="muted small">Who the operator is for real sends is UNRESOLVED (D26).</p></div>
+</div>
+{% endblock %}

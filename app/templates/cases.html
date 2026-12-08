@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "macros.html" import badge, csrf with context %}{% set title='Cases' %}
+{% block body %}
+<form class="filters" method="get" action="{{ url_for('cases') }}">
+<div><label for="q">Search</label><input id="q" name="q" value="{{ args.get('q','') }}" placeholder="Case ID, subject or sender" maxlength="100"></div>
+<div><label for="st">Status</label><select id="st" name="status"><option value="">All</option>{% for s in confirmed.STATUSES %}<option value="{{ s }}" {{ 'selected' if args.get('status')==s }}>{{ s|replace('_',' ') }}</option>{% endfor %}</select></div>
+<div><label for="as">Employee</label><select id="as" name="assignee"><option value="">All</option><option value="none" {{ 'selected' if args.get('assignee')=='none' }}>Unassigned</option>{% for e in emps %}<option value="{{ e.id }}" {{ 'selected' if args.get('assignee')==e.id|string }}>{{ e.name }}</option>{% endfor %}</select></div>
+<div><label for="so">Sort</label><select id="so" name="sort">{% for k in ['created','status','code','subject','assignee','timer'] %}<option value="{{ k }}" {{ 'selected' if args.get('sort','created')==k }}>{{ k }}</option>{% endfor %}</select></div>
+<div><label for="di">Order</label><select id="di" name="dir"><option value="desc" {{ 'selected' if args.get('dir','desc')=='desc' }}>Newest first</option><option value="asc" {{ 'selected' if args.get('dir')=='asc' }}>Oldest first</option></select></div>
+<button class="btn primary" type="submit">Apply</button><a class="btn" href="{{ url_for('cases') }}">Reset</a></form>
+{% set aim = ai_map(res.rows) %}
+<div class="tablewrap"><table><thead><tr><th>Case</th><th>Subject</th><th>Status</th><th>Employee</th><th>Created</th><th>Timer started</th>{% if ai_on %}<th>AI hint (suggestion)</th>{% endif %}</tr></thead><tbody>
+{% for c in res.rows %}<tr><td><a href="{{ url_for('case_page', case_id=c.id) }}" class="mono">{{ c.case_code }}</a></td><td>{{ c.subject }}</td><td>{{ badge(c.status) }}</td><td>{{ c.assignee_name or '' }}{% if not c.assignee_name and c.status!='RESOLVED' %}<span class="badge b-warn">unassigned</span>{% endif %}</td><td class="small">{{ fmt(c.created_utc) }}</td><td class="small">{{ fmt(c.timer_start_utc) }}</td>{% if ai_on %}<td>{% set a = aim.get(c.id) %}{% if a and a.status=='ok' %}{% if a.urgent %}<span class="badge b-warn">urgent wording</span> {% endif %}{% if a.waiting %}<span class="badge b-gray">customer waiting</span> {% endif %}{% if a.review %}<span class="badge b-gray">review suggested</span> {% endif %}{% if a.reviewed %}<span class="badge b-gray">AI note read</span>{% endif %}{% elif a %}<span class="muted small">analysis failed</span>{% else %}<span class="muted small">not analysed</span>{% endif %}</td>{% endif %}</tr>
+{% else %}<tr><td colspan="{{ 7 if ai_on else 6 }}"><div class="empty">No cases match these filters.</div></td></tr>{% endfor %}</tbody></table></div>
+<div class="pager"><span class="muted">{{ res.total }} case(s). Page {{ res.page }} of {{ res.pages }}</span>
+{% set base = {'q':args.get('q',''),'status':args.get('status',''),'assignee':args.get('assignee',''),'sort':args.get('sort','created'),'dir':args.get('dir','desc')} %}
+{% if res.page>1 %}<a class="btn" href="{{ url_for('cases', page=res.page-1, **base) }}">Previous</a>{% endif %}{% if res.page<res.pages %}<a class="btn" href="{{ url_for('cases', page=res.page+1, **base) }}">Next</a>{% endif %}</div>
+{% endblock %}

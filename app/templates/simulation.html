@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% from "macros.html" import badge, csrf with context %}{% set title='Simulation lab' %}
+{% block body %}
+<div class="alert warn">Everything here is synthetic. Messages go straight into the intake code in memory. No network, no Gmail, no Zoho, no real address. Authentication evidence is simulated input. It is not a Gmail verification and does not pass TV1 or TV2.</div>
+<div class="grid g2">
+<div class="card"><h2>1. Deliver a synthetic customer email</h2><form method="post" action="{{ url_for('sim_customer') }}">{{ csrf() }}
+<label for="f1">From</label><input id="f1" name="from" value="customer@example.com" required><label for="m1">Source mailbox (forwarded from)</label><select id="m1" name="mailbox">{% for m in mailboxes %}<option>{{ m }}</option>{% endfor %}</select>
+<label for="s1">Subject</label><input id="s1" name="subject" required style="width:100%"><label for="b1">Body</label><textarea id="b1" name="body"></textarea>
+<label for="r1">In-Reply-To Message-ID (optional, for thread matching)</label><input id="r1" name="in_reply_to" style="width:100%"><div class="actions"><button class="btn primary" type="submit">Deliver</button></div></form>
+<p class="muted small">Try: a card number 4111 1111 1111 1111 (masked), "my password is ..." (excluded), or a no-reply sender (excluded).</p></div>
+<div class="card"><h2>2. Run the scheduler</h2><form method="post" action="{{ url_for('sim_tick') }}"><label for="h1">Move the virtual clock forward (hours)</label><input id="h1" name="hours_ahead" type="number" step="1" min="0" max="720" value="49"><div class="actions"><button class="btn primary" type="submit">Run scheduler</button></div></form>
+<p class="muted small">Creates simulated reminders for cases whose 48 calendar hours have passed, inside the Sun-Thu 09:00-17:00 window ({{ tzname }}). Nothing is sent.</p>
+<h2 style="margin-top:20px">3. Synthetic reconciliation</h2><form method="post" action="{{ url_for('sim_scenario') }}"><label for="o1">Simulated reminder</label><select id="o1" name="outbox_id">{% for o in outbox if o.state=='simulated' %}<option value="{{ o.id }}">{{ o.outbox_code }} ({{ o.case_code }})</option>{% else %}<option value="">none in state simulated</option>{% endfor %}</select>
+<label for="sc">Scenario</label><select id="sc" name="scenario">{% for s in scenarios %}<option>{{ s }}</option>{% endfor %}</select><div class="actions"><button class="btn" type="submit">Run synthetic scenario</button></div></form></div>
+<div class="card"><h2>4. Synthetic employee reply</h2><form method="post" action="{{ url_for('sim_reply') }}">{{ csrf() }}
+<label for="c4">Case</label><select id="c4" name="case_id">{% for c in cases %}<option value="{{ c.id }}">{{ c.case_code }} ({{ c.status }})</option>{% endfor %}</select>
+<label for="k4">Keyword</label><select id="k4" name="keyword"><option>REPLIED</option><option>IN_PROGRESS</option><option>RESOLVED</option><option>NOT_REPLIED</option><option>maybe</option></select>
+<label for="sd">Sender</label><select id="sd" name="sender"><option value="assigned">The assigned employee</option><option value="outsider">An outside address</option>{% for e in employees %}<option value="{{ e.id }}">{{ e.name }} (other employee)</option>{% endfor %}</select>
+<label for="rf">REF</label><select id="rf" name="ref"><option value="valid">Valid (from the latest reminder)</option><option value="invalid">Invalid</option><option value="missing">Missing</option></select>
+<label for="au">Simulated authentication evidence</label><select id="au" name="auth"><option value="good">DMARC pass, DKIM aligned</option><option value="bad">Failed</option><option value="none">No header</option></select>
+<label for="kd">Kind</label><select id="kd" name="kind"><option value="normal">Normal reply</option><option value="ooo">Out-of-office auto reply</option><option value="forward">Forwarded message</option></select>
+<div class="actions"><button class="btn primary" type="submit">Send synthetic reply</button></div></form>
+<p class="muted small">A reply is accepted only after a simulated reminder reached sent_confirmed in a synthetic scenario. Company domain: {{ company_domain or 'NOT SET: replies fail closed' }}.</p>
+<h2 style="margin-top:20px">5. Retention (virtual time)</h2><form method="post" action="{{ url_for('sim_retention') }}" data-confirm="Run retention at a future virtual date? Customer email content older than one year will be deleted (except open cases) and excluded metadata older than 30 days."><label for="rt">Days ahead</label><input id="rt" name="days_ahead" type="number" value="0" min="0" max="4000"><div class="actions"><button class="btn danger" type="submit">Run retention</button></div></form></div>
+</div>
+{% endblock %}

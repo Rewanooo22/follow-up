@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "macros.html" import badge, csrf with context %}{% set title='Overview' %}
+{% block body %}
+<div class="grid g4">
+<div class="card kpi"><div class="n">{{ o.open_cases }}</div><div class="l">Open cases</div></div>
+<div class="card kpi {{ 'bad' if o.unanswered }}"><div class="n">{{ o.unanswered }}</div><div class="l">Unanswered (NOT REPLIED)</div></div>
+<div class="card kpi"><div class="n">{{ o.in_progress }}</div><div class="l">In progress</div></div>
+<div class="card kpi"><div class="n">{{ o.resolved }}</div><div class="l">Resolved</div></div>
+<div class="card kpi {{ 'warn' if o.overdue_no_reply }}"><div class="n">{{ o.overdue_no_reply }}</div><div class="l">Overdue: no update for {{ unresolved.OVERDUE_NO_REPLY_HOURS }}h</div><div class="h">Definition D17: ASSUMPTION, shown separately</div></div>
+<div class="card kpi {{ 'bad' if o.overdue_deadline }}"><div class="n">{{ o.overdue_deadline }}</div><div class="l">Overdue: past confirmed deadline</div></div>
+<div class="card kpi {{ 'warn' if o.pending_reviews }}"><div class="n">{{ o.pending_reviews }}</div><div class="l">Pending reviews</div><div class="h"><a href="{{ url_for('review') }}">Open review queue</a></div></div>
+<div class="card kpi"><div class="n">{{ o.unassigned }}</div><div class="l">Open cases without an employee</div></div>
+</div>
+<div class="grid g2" style="margin-top:14px">
+<div class="card"><h2>Employee workload (open cases)</h2>
+{% if o.workload %}{% set mx = (o.workload|map(attribute='n')|max) or 1 %}<table><tbody>{% for w in o.workload %}<tr><td style="width:36%"><a href="{{ url_for('cases', assignee=w.id) }}">{{ w.name }}</a></td><td><div class="bar"><i style="width:{{ (w.n*100//mx) }}%"></i></div></td><td style="width:40px;text-align:right">{{ w.n }}</td></tr>{% endfor %}</tbody></table>{% else %}<div class="empty">No employees yet.</div>{% endif %}</div>
+<div class="card"><h2>Reminder activity <span class="badge b-gray">SIMULATED</span></h2>
+{% if o.reminders %}<table><tbody>{% for r in o.reminders %}<tr><td>{{ r.state|replace('_',' ') }}</td><td style="text-align:right">{{ r.n }}</td></tr>{% endfor %}</tbody></table>{% else %}<div class="empty">No simulated reminders yet.</div>{% endif %}
+<p class="muted small">Nothing in this list was sent to a real person. States sent_unconfirmed / sent_confirmed only appear in synthetic test scenarios.</p></div>
+<div class="card"><h2>Upcoming deadlines</h2>
+{% if o.upcoming_deadlines %}<table><thead><tr><th>Case</th><th>When</th><th>Status</th></tr></thead><tbody>{% for d in o.upcoming_deadlines %}<tr><td><a href="{{ url_for('case_page', case_id=d.case_id) }}">{{ d.case_code }}</a></td><td>{{ fmt(d.interpreted_utc, not d.date_only) }}</td><td>{{ badge(d.validation_status) }}</td></tr>{% endfor %}</tbody></table>
+{% else %}<div class="empty">No upcoming deadlines.</div>{% endif %}
+<p class="muted small">{{ v4_notice }}</p></div>
+<div class="card"><h2>Recent system events</h2>
+{% if o.recent_events %}<table><tbody>{% for e in o.recent_events %}<tr><td class="small muted" style="white-space:nowrap">{{ fmt(e.ts_utc) }}</td><td>{{ e.action|replace('_',' ') }} <span class="muted small">{{ e.target or '' }}</span></td><td class="small muted">{{ e.actor }}</td></tr>{% endfor %}</tbody></table>{% else %}<div class="empty">No events.</div>{% endif %}</div>
+</div>
+{% endblock %}
