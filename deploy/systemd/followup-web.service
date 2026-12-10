@@ -1,0 +1,25 @@
+[Unit]
+Description=Follow-up Monitor web dashboard (waitress)
+After=network.target
+
+[Service]
+Type=simple
+User=followup
+Group=followup
+WorkingDirectory=/opt/followup
+EnvironmentFile=/etc/followup/followup.env
+ExecStart=/opt/followup/.venv/bin/python serve.py
+Restart=on-failure
+RestartSec=5
+
+# Hardening: the code is read-only, only the data directory is writable.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ReadWritePaths=/var/lib/followup
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

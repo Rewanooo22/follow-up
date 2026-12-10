@@ -1,0 +1,8 @@
+# Alternative to the systemd timers, for a machine without systemd. Install as the service user:
+#   crontab -u followup /opt/followup/deploy/crontab.example
+# A failing `check` exits non-zero and also posts to FU_ALERT_WEBHOOK when that is set.
+MAILTO=""
+*/5     * * * *  /opt/followup/deploy/run-job.sh tick       >> /var/log/followup/jobs.log 2>&1
+10      2 * * *  /opt/followup/deploy/run-job.sh retention  >> /var/log/followup/jobs.log 2>&1
+40      2 * * *  /opt/followup/deploy/run-job.sh backup     >> /var/log/followup/jobs.log 2>&1
+7-59/15 * * * *  /opt/followup/deploy/run-job.sh check      >> /var/log/followup/jobs.log 2>&1

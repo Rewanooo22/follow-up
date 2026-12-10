@@ -1,0 +1,11 @@
+[Unit]
+Description=Follow-up Monitor: health check and alert, every 15 minutes
+
+[Timer]
+OnCalendar=*:7/15
+Persistent=true
+RandomizedDelaySec=30
+Unit=followup-job@check.service
+
+[Install]
+WantedBy=timers.target

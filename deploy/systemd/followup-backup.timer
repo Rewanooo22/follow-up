@@ -1,0 +1,11 @@
+[Unit]
+Description=Follow-up Monitor: backup, daily after retention
+
+[Timer]
+OnCalendar=*-*-* 02:40:00
+Persistent=true
+RandomizedDelaySec=300
+Unit=followup-job@backup.service
+
+[Install]
+WantedBy=timers.target

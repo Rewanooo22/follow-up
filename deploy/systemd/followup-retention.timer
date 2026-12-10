@@ -1,0 +1,11 @@
+[Unit]
+Description=Follow-up Monitor: retention, daily
+
+[Timer]
+OnCalendar=*-*-* 02:10:00
+Persistent=true
+RandomizedDelaySec=300
+Unit=followup-job@retention.service
+
+[Install]
+WantedBy=timers.target

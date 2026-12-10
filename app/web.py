@@ -12,7 +12,7 @@ from functools import wraps
 
 from flask import Flask, g, jsonify, make_response, redirect, render_template, request, url_for
 
-from . import auth, config, deadlines, outbox, queries, retention, synthetic
+from . import auth, config, deadlines, jobs, outbox, queries, retention, synthetic
 from .cases import RuleError, assign, reopen
 from .db import audit, case_event, connect, fmt_local, init_db, iso, parse_iso, tx, utcnow
 from .intake import REF_PATTERN
@@ -31,6 +31,14 @@ def create_app(db_path: str | None = None, testing: bool = False, simulation_lab
                       COOKIE_SECURE=os.environ.get("FU_COOKIE_SECURE", "0") == "1", SIMULATION_LAB=bool(simulation_lab))
     if app.config["DB_PATH"] == ":memory:":
         raise ValueError("use a file path; each request opens its own connection")
+    # Behind a reverse proxy (HTTPS), every request comes from the proxy's address. FU_PROXY_HOPS=1 trusts ONE proxy's
+    # X-Forwarded-For / X-Forwarded-Proto, so login rate limiting and the audit trail see the real client address.
+    # Leave it at 0 when the app is reachable directly: otherwise a client could forge its own address.
+    hops = int(os.environ.get("FU_PROXY_HOPS", "0"))
+    if hops > 0:
+        from werkzeug.middleware.proxy_fix import ProxyFix
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=hops, x_proto=hops, x_host=hops)
+    app.config["PROXY_HOPS"] = hops
     boot = connect(app.config["DB_PATH"])
     init_db(boot)
     boot.close()
@@ -63,6 +71,8 @@ def create_app(db_path: str | None = None, testing: bool = False, simulation_lab
         resp.headers["X-Frame-Options"] = "DENY"
         resp.headers["Referrer-Policy"] = "no-referrer"
         resp.headers["Cache-Control"] = "no-store"
+        if app.config["COOKIE_SECURE"]:   # served over HTTPS: tell browsers never to use plain HTTP for this site
+            resp.headers["Strict-Transport-Security"] = "max-age=31536000"
         return resp
 
     def _deny(code: int, msg: str):
@@ -189,6 +199,14 @@ def create_app(db_path: str | None = None, testing: bool = False, simulation_lab
         resp = redirect(url_for("login"))
         resp.delete_cookie(COOKIE)
         return resp
+
+    # ---- unauthenticated liveness probe for uptime monitors and the reverse proxy ------------------------------
+    @app.get("/healthz")
+    def healthz():
+        """No login. Says only healthy or not (HTTP 200 / 503): no job names, times or errors leave without a login.
+        Details: the Health page, or `python -m app.cli check` on the server."""
+        ok = jobs.check(g.con)["ok"]
+        return jsonify(ok=ok), (200 if ok else 503)
 
     # ---- pages ------------------------------------------------------------------------------------------------
     @app.get("/")

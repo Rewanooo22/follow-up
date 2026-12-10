@@ -1,0 +1,22 @@
+# One-shot runner for `python -m app.cli <job>`: tick, retention, backup, check, ai-worker.
+# Started by the matching .timer units. A non-zero exit marks the unit failed (visible in `systemctl --failed`).
+[Unit]
+Description=Follow-up Monitor job: %i
+After=network.target
+
+[Service]
+Type=oneshot
+User=followup
+Group=followup
+WorkingDirectory=/opt/followup
+EnvironmentFile=/etc/followup/followup.env
+ExecStart=/opt/followup/.venv/bin/python -m app.cli %i
+TimeoutStartSec=30min
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ReadWritePaths=/var/lib/followup
+UMask=0077

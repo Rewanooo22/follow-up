@@ -15,7 +15,7 @@ email, and never calls an external AI service.
 | V4 deadline validation gate | **NOT IMPLEMENTED** (the business rule was never specified; see `docs/DECISIONS.md`) |
 | TV1 (real Gmail end-to-end test) | **NOT TESTED** |
 | TV2 (real reconciliation test) | **NOT TESTED** |
-| Production deployment | **NOT DONE** (prohibited in the build brief) |
+| Production deployment | **NOT DONE**. Deployment kit ready: `serve.py` (waitress), HTTPS proxy configs, systemd timers, health check and alerts. See `docs/DEPLOY.md` |
 
 Labels used everywhere in this project: **CONFIRMED** (the user stated it), **ASSUMPTION — NOT USER-CONFIRMED**
 (a default chosen to keep the build moving), **DEFERRED**, **NOT TESTED**.
@@ -34,7 +34,7 @@ pip install -r requirements.txt
 
 python -m app.cli initdb             # create the database and apply migrations
 python -m app.cli seed --password "demo-password-1234"
-python run.py                        # http://127.0.0.1:5055
+python run.py                        # http://127.0.0.1:5055  (local demo; for a real server see docs/DEPLOY.md)
 ```
 
 `seed` creates three demo users and a few synthetic cases. Without `--password` it generates a random one and
@@ -60,6 +60,10 @@ The server binds to `127.0.0.1` only. Stop it with Ctrl+C. Delete `data/followup
 | `FU_COMPANY_DOMAIN` | `acme-demo.test` (set by `run.py`) | Domain used for the DKIM alignment check. Synthetic. **Set this to the real company domain before any real use** |
 | `FU_COOKIE_SECURE` | `0` | Set to `1` behind HTTPS (adds `Secure` to cookies) |
 | `FU_OUTBOX_DIR` | `data/outbox_files` | Where simulated reminder files are written |
+| `FU_HOST`, `FU_THREADS` | `127.0.0.1`, `8` | `serve.py` only: bind address and worker threads |
+| `FU_PROXY_HOPS` | `0` | Number of trusted reverse proxies in front. `1` behind Caddy or nginx, so the real client address is used for the login rate limit and the audit log |
+| `FU_BACKUP_DIR` | `data/backups` | Where `app.cli backup` writes |
+| `FU_ALERT_WEBHOOK` | (empty) | https URL that `app.cli check` POSTs a JSON alert to when unhealthy |
 | `FU_SIMULATION_LAB` | `0` (`run.py` sets `1`) | Shows the Admin-only Simulation Lab, which writes synthetic data into the **live** database. Leave it at `0` anywhere real data is kept. Its retention button is always a dry run |
 
 ---

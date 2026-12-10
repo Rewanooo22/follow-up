@@ -1,0 +1,11 @@
+# OPTIONAL: only if FU_AI_ENABLED=1. Processes the local AI suggestion queue; never changes a case.
+[Unit]
+Description=Follow-up Monitor: local AI suggestion queue, every 10 minutes
+
+[Timer]
+OnCalendar=*:0/10
+Persistent=true
+Unit=followup-job@ai-worker.service
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,14 @@
+# Caddy obtains and renews the TLS certificate automatically. Replace the host name.
+# Pair with FU_PROXY_HOPS=1 and FU_COOKIE_SECURE=1 in followup.env.
+followup.example.com {
+	encode gzip
+	# the app also caps request bodies at 256 KiB; reject bigger ones at the edge
+	request_body {
+		max_size 512KB
+	}
+	reverse_proxy 127.0.0.1:5055
+	# Caddy sets X-Forwarded-For and X-Forwarded-Proto itself and drops any the client sent (no trusted_proxies configured).
+	log {
+		output file /var/log/caddy/followup.log
+	}
+}

@@ -6,7 +6,7 @@
 <div class="card kpi"><div class="n">Disabled</div><div class="l">AI analysis (Claude)</div><div class="h">Deferred. All analysis is by humans.</div></div>
 <div class="card kpi"><div class="n">Disabled</div><div class="l">Real sending</div><div class="h">No sender exists in this build. Kill switch: {{ 'engaged' if h.settings.kill_switch=='1' else 'released' }}</div></div>
 <div class="card kpi"><div class="n">{{ h.failed_jobs|length }}</div><div class="l">Failed jobs (last 15)</div></div>
-<div class="card kpi"><div class="n small" style="font-size:1.05rem">{{ fmt(h.last_scheduler_tick) if h.last_scheduler_tick else 'never' }}</div><div class="l">Last scheduler run (Simulation lab)</div><div class="h">The scheduler runs only when started from the Simulation lab or the CLI.</div></div>
+<div class="card kpi"><div class="n small" style="font-size:1.05rem">{{ fmt(h.last_scheduler_tick) if h.last_scheduler_tick else 'never' }}</div><div class="l">Last scheduler run</div><div class="h">Runs from the operating system's scheduler (<span class="mono">python -m app.cli tick</span>, see docs/DEPLOY.md) or the Simulation lab.</div></div>
 <div class="card kpi"><div class="n" style="font-size:1.05rem">{{ 'NOT TESTED' }}</div><div class="l">TV1 (DKIM/DMARC) and TV2 (Gmail Sent)</div><div class="h">Both are required before Phase 3. Neither has been tested.</div></div>
 <div class="card kpi {{ 'warn' if h.open_cases_with_expiring_content }}"><div class="n">{{ h.open_cases_with_expiring_content }}</div><div class="l">Open-case emails past one year, content held</div><div class="h">U2 unresolved</div></div>
 </div>
