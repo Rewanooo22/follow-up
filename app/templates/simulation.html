@@ -20,6 +20,6 @@
 <label for="kd">Kind</label><select id="kd" name="kind"><option value="normal">Normal reply</option><option value="ooo">Out-of-office auto reply</option><option value="forward">Forwarded message</option></select>
 <div class="actions"><button class="btn primary" type="submit">Send synthetic reply</button></div></form>
 <p class="muted small">A reply is accepted only after a simulated reminder reached sent_confirmed in a synthetic scenario. Company domain: {{ company_domain or 'NOT SET: replies fail closed' }}.</p>
-<h2 style="margin-top:20px">5. Retention (virtual time)</h2><form method="post" action="{{ url_for('sim_retention') }}" data-confirm="Run retention at a future virtual date? Customer email content older than one year will be deleted (except open cases) and excluded metadata older than 30 days."><label for="rt">Days ahead</label><input id="rt" name="days_ahead" type="number" value="0" min="0" max="4000"><div class="actions"><button class="btn danger" type="submit">Run retention</button></div></form></div>
+<h2 style="margin-top:20px">5. Retention (virtual time, dry run)</h2><p class="muted small">Shows what retention would remove at a future date. Nothing is deleted: the run is rolled back.</p><form method="post" action="{{ url_for('sim_retention') }}"><label for="rt">Days ahead</label><input id="rt" name="days_ahead" type="number" value="0" min="0" max="3650"><div class="actions"><button class="btn" type="submit">Preview retention</button></div></form></div>
 </div>
 {% endblock %}

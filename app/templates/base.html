@@ -11,7 +11,7 @@
 {% for ep,label,key in items %}<a href="{{ url_for(ep) }}" class="{{ 'active' if page==key }}">{{ label }}{% if key=='review' and pending_count %}<span class="pill">{{ pending_count }}</span>{% endif %}</a>{% endfor %}
 <div class="sep">Administration</div>
 <a href="{{ url_for('settings_page') }}" class="{{ 'active' if page=='settings' }}">Settings and roles</a>
-{% if can('simulate') %}<a href="{{ url_for('simulation') }}" class="{{ 'active' if page=='simulation' }}">Simulation lab</a>{% endif %}
+{% if sim_lab and can('simulate') %}<a href="{{ url_for('simulation') }}" class="{{ 'active' if page=='simulation' }}">Simulation lab</a>{% endif %}
 </nav></aside>
 <div class="main">
 <div class="banner" role="status"><strong>LOCAL SIMULATION BUILD.</strong> Synthetic data only. Gmail not connected. Real sending does not exist in this build. Reminders shown here are simulated and were never sent.</div>

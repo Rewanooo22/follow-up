@@ -45,7 +45,7 @@ def seeded(con):
 
 @pytest.fixture()
 def app(dbpath):
-    return create_app(dbpath, testing=True)
+    return create_app(dbpath, testing=True, simulation_lab=True)
 
 
 def login(app, user, password=PW):

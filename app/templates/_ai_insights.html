@@ -5,6 +5,8 @@
 <p class="muted">The local AI engine is switched off. Everything else on this page works without it.</p>
 {% elif not ai.row %}
 <p class="muted">No analysis yet.</p>
+{% elif ai.row.error == 'content_purged_by_retention' %}
+<p class="muted">The last analysis was removed by the retention policy because the email content it quoted has expired.</p>
 {% elif ai.row.status != 'ok' %}
 <p class="muted">The last analysis failed ({{ ai.row.error }}). The case is unaffected.</p>
 {% else %}{% set u = ai.row.u %}

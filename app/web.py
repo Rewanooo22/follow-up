@@ -21,10 +21,14 @@ COOKIE = "fu_session"
 LOGIN_CSRF_COOKIE = "fu_login_csrf"
 
 
-def create_app(db_path: str | None = None, testing: bool = False) -> Flask:
+def create_app(db_path: str | None = None, testing: bool = False, simulation_lab: bool | None = None) -> Flask:
+    """simulation_lab: the Simulation Lab writes synthetic data into the LIVE database, so it is OFF unless asked for
+    (argument, or FU_SIMULATION_LAB=1). run.py, the local demo launcher, turns it on."""
     app = Flask(__name__)
+    if simulation_lab is None:
+        simulation_lab = os.environ.get("FU_SIMULATION_LAB", "0") == "1"
     app.config.update(TESTING=testing, DB_PATH=db_path or config.DB_PATH, MAX_CONTENT_LENGTH=256 * 1024,
-                      COOKIE_SECURE=os.environ.get("FU_COOKIE_SECURE", "0") == "1")
+                      COOKIE_SECURE=os.environ.get("FU_COOKIE_SECURE", "0") == "1", SIMULATION_LAB=bool(simulation_lab))
     if app.config["DB_PATH"] == ":memory:":
         raise ValueError("use a file path; each request opens its own connection")
     boot = connect(app.config["DB_PATH"])
@@ -37,6 +41,8 @@ def create_app(db_path: str | None = None, testing: bool = False) -> Flask:
         g.con = connect(app.config["DB_PATH"])
         g.user = auth.get_session(g.con, request.cookies.get(COOKIE))
         g.is_api = request.path.startswith("/api/") or request.is_json
+        if not app.config["SIMULATION_LAB"] and (request.path == "/simulation" or request.path.startswith("/simulation/")):
+            return _deny(404, "Not found.")
         if request.method in ("POST", "PUT", "PATCH", "DELETE") and request.endpoint != "login":
             if g.user is None:
                 return _deny(401, "Authentication required.")
@@ -98,7 +104,7 @@ def create_app(db_path: str | None = None, testing: bool = False) -> Flask:
     def _ctx():
         return {"user": g.get("user"), "fmt": fmt_local, "tzname": config.UNRESOLVED.TIMEZONE, "can": lambda p: bool(g.get("user")) and auth.allowed(g.user["role"], p),
                 "confirmed": config.CONFIRMED, "unresolved": config.UNRESOLVED, "v4_notice": deadlines.V4_NOTICE,
-                "pending_count": _pending(), "ok": (request.args.get("ok") or "")[:200], "err": (request.args.get("err") or "")[:200]}
+                "pending_count": _pending(), "sim_lab": app.config["SIMULATION_LAB"], "ok": (request.args.get("ok") or "")[:200], "err": (request.args.get("err") or "")[:200]}
 
     def done(msg: str, to: str, status: int = 200, **extra):
         if g.is_api:
@@ -122,6 +128,16 @@ def create_app(db_path: str | None = None, testing: bool = False) -> Flask:
             return int(v)
         except (TypeError, ValueError):
             raise RuleError(f"{name} must be a number")
+
+    def numarg(v, name: str, lo: float, hi: float) -> float:
+        """A finite number in [lo, hi]. Empty means 0. Anything else is a 400, never a 500."""
+        try:
+            x = float(v or 0)
+        except (TypeError, ValueError):
+            raise RuleError(f"{name} must be a number")
+        if not (lo <= x <= hi):   # also rejects nan and inf
+            raise RuleError(f"{name} must be between {lo:g} and {hi:g}.")
+        return x
 
     @app.errorhandler(RuleError)
     def _rule(e):
@@ -220,7 +236,10 @@ def create_app(db_path: str | None = None, testing: bool = False) -> Flask:
     @app.get("/settings")
     @login_required
     def settings_page():
-        return render_template("settings.html", page="settings", users=g.con.execute("SELECT id,username,role,active,created_utc FROM users ORDER BY id").fetchall(),
+        # the user list is account information: Admins (manage_users) only
+        users = g.con.execute("SELECT id,username,role,active,created_utc FROM users ORDER BY id").fetchall() \
+            if auth.allowed(g.user["role"], "manage_users") else []
+        return render_template("settings.html", page="settings", users=users,
                                roles=config.CONFIRMED.ROLES, perms=auth.PERMISSIONS, assumptions=ASSUMPTIONS)
 
     @app.get("/simulation")
@@ -380,9 +399,7 @@ def create_app(db_path: str | None = None, testing: bool = False) -> Flask:
     @app.post("/simulation/tick")
     @require("simulate")
     def sim_tick():
-        hours = float(payload().get("hours_ahead") or 0)
-        if not 0 <= hours <= 24 * 30:
-            raise RuleError("hours_ahead must be between 0 and 720.")
+        hours = numarg(payload().get("hours_ahead"), "hours_ahead", 0, 24 * 30)
         now = utcnow() + timedelta(hours=hours)
         g.con.execute("INSERT INTO job_runs(job,started_utc) VALUES ('scheduler_tick',?)", (iso(utcnow()),))
         jid = g.con.execute("SELECT last_insert_rowid()").fetchone()[0]
@@ -423,7 +440,10 @@ def create_app(db_path: str | None = None, testing: bool = False) -> Flask:
         elif sender_kind == "outsider":
             sender = "attacker@evil.example"
         else:
-            sender = g.con.execute("SELECT email FROM employees WHERE id=?", (intarg(sender_kind, "sender"),)).fetchone()["email"]
+            row = g.con.execute("SELECT email FROM employees WHERE id=?", (intarg(sender_kind, "sender"),)).fetchone()
+            if row is None:
+                raise RuleError("Employee not found.")
+            sender = row["email"]
         kw = (p.get("keyword") or "REPLIED")[:30]
         subject = f"Re: [{case['case_code']}]" + (f" [REF:{token}]" if token else "")
         body = f"{kw}\n\nThanks.\n\nCase ID: {case['case_code']}\n"
@@ -435,9 +455,7 @@ def create_app(db_path: str | None = None, testing: bool = False) -> Flask:
             subject = "Automatic reply: " + subject
         if kind == "forward":
             headers["X-Forwarded-For"] = "someone@example.com"
-        hours = float(p.get("hours_ahead") or 0)
-        if not 0 <= hours <= 24 * 30:
-            raise RuleError("hours_ahead must be between 0 and 720.")
+        hours = numarg(p.get("hours_ahead"), "hours_ahead", 0, 24 * 30)
         r = synthetic.employee_reply(g.con, sender, subject, body, auth_results=auth_results, headers=headers,
                                      received_utc=utcnow() + timedelta(hours=hours))
         return done(f"Synthetic reply {r.get('result')}: {r.get('reason', '')}. Authentication evidence here is simulated, not real Gmail (TV1 not tested).",
@@ -446,9 +464,11 @@ def create_app(db_path: str | None = None, testing: bool = False) -> Flask:
     @app.post("/simulation/retention")
     @require("simulate")
     def sim_retention():
-        hours = float(payload().get("days_ahead") or 0)
-        r = retention.run(g.con, utcnow() + timedelta(days=hours), g.user["username"])
-        return done("Retention run (virtual time): " + json.dumps(r), url_for("simulation"), **r)
+        # DRY RUN: reports what retention WOULD remove at the virtual time and rolls everything back. A simulation must
+        # never purge real content or end real sessions. The real run is `python -m app.cli retention`.
+        days = numarg(payload().get("days_ahead"), "days_ahead", 0, 3650)
+        r = retention.run(g.con, utcnow() + timedelta(days=days), g.user["username"], dry_run=True)
+        return done("Retention DRY RUN at virtual time, nothing was changed: " + json.dumps(r), url_for("simulation"), **r)
 
     # ---- JSON API (read) --------------------------------------------------------------------------------------
     @app.get("/api/v1/overview")

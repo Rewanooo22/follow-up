@@ -44,6 +44,14 @@ def overview(con, now: datetime | None = None) -> dict:
     }
 
 
+def _page(v) -> int:
+    """Page number from a query string. Anything that is not a whole number means page 1."""
+    try:
+        return int(v or 1)
+    except (TypeError, ValueError):
+        return 1
+
+
 def list_cases(con, q="", status="", assignee="", sort="created", direction="desc", page=1) -> dict:
     where, args = ["1=1"], []
     if q:
@@ -63,7 +71,7 @@ def list_cases(con, q="", status="", assignee="", sort="created", direction="des
     base = f"FROM cases c LEFT JOIN employees e ON e.id=c.assigned_employee_id WHERE {' AND '.join(where)}"
     total = con.execute(f"SELECT COUNT(*) {base}", args).fetchone()[0]
     pages = max(1, -(-total // PAGE_SIZE))
-    page = min(max(1, int(page or 1)), pages)
+    page = min(max(1, _page(page)), pages)
     rows = con.execute(f"SELECT c.*, e.name assignee_name {base} ORDER BY {col} {d}, c.id DESC LIMIT ? OFFSET ?", args + [PAGE_SIZE, (page - 1) * PAGE_SIZE]).fetchall()
     return {"rows": [dict(r) for r in rows], "total": total, "page": page, "pages": pages}
 
@@ -142,7 +150,7 @@ def audit_view(con, kind="audit", page=1, size=30) -> dict:
     sql, idcol = tables.get(kind, tables["audit"])
     total = con.execute(f"SELECT COUNT(*) FROM ({sql})").fetchone()[0]
     pages = max(1, -(-total // size))
-    page = min(max(1, int(page or 1)), pages)
+    page = min(max(1, _page(page)), pages)
     rows = con.execute(f"SELECT * FROM ({sql}) ORDER BY id DESC LIMIT ? OFFSET ?", (size, (page - 1) * size)).fetchall()
     return {"kind": kind if kind in tables else "audit", "rows": [dict(r) for r in rows], "total": total, "page": page, "pages": pages, "kinds": list(tables)}
 

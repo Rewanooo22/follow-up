@@ -7,7 +7,7 @@ import time
 from datetime import datetime, timedelta
 
 from . import config
-from .db import audit, iso, tx, utcnow
+from .db import audit, iso, utcnow
 
 C = config.CONFIRMED
 
@@ -22,27 +22,57 @@ def cutoffs(now: datetime) -> dict:
     }
 
 
-def run(con, now: datetime | None = None, actor: str = "system:retention") -> dict:
+PURGED_SUBJECT = "[content deleted by retention]"
+
+
+def run(con, now: datetime | None = None, actor: str = "system:retention", dry_run: bool = False) -> dict:
+    """dry_run=True does the same work inside a transaction, reports the counts, then ROLLS BACK: nothing changes
+    except one audit row saying a dry run happened. The Simulation Lab uses only the dry run."""
     now = now or utcnow()
     cut = cutoffs(now)
     out = {}
-    with tx(con):
+    con.execute("BEGIN IMMEDIATE")
+    try:
         open_clause = "" if config.UNRESOLVED.PURGE_OPEN_CASE_CONTENT else \
             " AND id NOT IN (SELECT ce.email_id FROM case_emails ce JOIN cases c ON c.id=ce.case_id WHERE c.status!='RESOLVED')"
         held = con.execute("SELECT COUNT(*) FROM emails WHERE content_purged=0 AND received_utc<=? AND id IN "
                            "(SELECT ce.email_id FROM case_emails ce JOIN cases c ON c.id=ce.case_id WHERE c.status!='RESOLVED')", (iso(cut["customer_email"]),)).fetchone()[0]
         out["customer_email_content_purged"] = con.execute(
-            "UPDATE emails SET body='', subject='[content deleted by retention]', content_purged=1 WHERE content_purged=0 AND received_utc<=?" + open_clause,
-            (iso(cut["customer_email"]),)).rowcount
+            "UPDATE emails SET body='', subject=?, content_purged=1 WHERE content_purged=0 AND received_utc<=?" + open_clause,
+            (PURGED_SUBJECT, iso(cut["customer_email"]))).rowcount
         out["open_case_content_held_u2"] = 0 if config.UNRESOLVED.PURGE_OPEN_CASE_CONTENT else held
         out["outgoing_content_purged"] = con.execute(
-            "UPDATE outbox SET body='', subject='[content deleted by retention]', content_purged=1 WHERE content_purged=0 AND intent_utc<=?",
-            (iso(cut["outgoing"]),)).rowcount
+            "UPDATE outbox SET body='', subject=?, content_purged=1 WHERE content_purged=0 AND intent_utc<=?",
+            (PURGED_SUBJECT, iso(cut["outgoing"]))).rowcount
         out["excluded_metadata_deleted"] = con.execute("DELETE FROM excluded_metadata WHERE received_utc<=?", (iso(cut["excluded_meta"]),)).rowcount
         out["job_logs_deleted"] = con.execute("DELETE FROM job_runs WHERE started_utc<=?", (iso(cut["job_logs"]),)).rowcount
         out["login_attempts_deleted"] = con.execute("DELETE FROM login_attempts WHERE ts_utc<=?", (iso(now - timedelta(days=1)),)).rowcount
         out["expired_sessions_deleted"] = con.execute("DELETE FROM sessions WHERE expires_utc<=?", (iso(now),)).rowcount
-        audit(con, actor, "retention_run", None, str(out), now)
+        # AI results quote email text (evidence), so they expire with it (C11.1): when any email of the case has been
+        # purged, or when the analysis itself is older than the customer-content limit. Rows stay (no delete), only content goes.
+        out["ai_results_purged"] = con.execute(
+            "UPDATE email_understanding SET result_json=NULL, status='skipped', error='content_purged_by_retention' "
+            "WHERE result_json IS NOT NULL AND (created_utc<=? OR case_id IN "
+            "(SELECT ce.case_id FROM case_emails ce JOIN emails e ON e.id=ce.email_id WHERE e.content_purged=1))",
+            (iso(cut["customer_email"]),)).rowcount
+        # the case subject is a copy of the customer's subject: it goes once every email of the case is purged
+        out["case_subjects_purged"] = con.execute(
+            "UPDATE cases SET subject=? WHERE COALESCE(subject,'')<>? "
+            "AND EXISTS (SELECT 1 FROM case_emails ce WHERE ce.case_id=cases.id) "
+            "AND NOT EXISTS (SELECT 1 FROM case_emails ce JOIN emails e ON e.id=ce.email_id WHERE ce.case_id=cases.id AND e.content_purged=0)",
+            (PURGED_SUBJECT, PURGED_SUBJECT)).rowcount
+        if dry_run:
+            con.execute("ROLLBACK")
+        else:
+            audit(con, actor, "retention_run", None, str(out), now)
+            con.execute("COMMIT")
+    except BaseException:
+        if con.in_transaction:
+            con.execute("ROLLBACK")
+        raise
+    if dry_run:
+        out["dry_run"] = True
+        audit(con, actor, "retention_dry_run", None, f"virtual_now={iso(now)} {out}")
     return out
 
 

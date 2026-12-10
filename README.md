@@ -60,6 +60,7 @@ The server binds to `127.0.0.1` only. Stop it with Ctrl+C. Delete `data/followup
 | `FU_COMPANY_DOMAIN` | `acme-demo.test` (set by `run.py`) | Domain used for the DKIM alignment check. Synthetic. **Set this to the real company domain before any real use** |
 | `FU_COOKIE_SECURE` | `0` | Set to `1` behind HTTPS (adds `Secure` to cookies) |
 | `FU_OUTBOX_DIR` | `data/outbox_files` | Where simulated reminder files are written |
+| `FU_SIMULATION_LAB` | `0` (`run.py` sets `1`) | Shows the Admin-only Simulation Lab, which writes synthetic data into the **live** database. Leave it at `0` anywhere real data is kept. Its retention button is always a dry run |
 
 ---
 

@@ -59,7 +59,9 @@ def parse(raw: bytes):
     return {
         "msg": msg,
         "message_id": mid,
-        "from_addr": from_addrs[0] if from_addrs else "",
+        # exactly one From address or none at all: with several, no single sender can be trusted (ingest() rejects it)
+        "from_addr": from_addrs[0] if len(from_addrs) == 1 else "",
+        "from_count": len(from_addrs),
         "to": _addrs(msg, "To", "X-Original-To", "Delivered-To"),
         "cc": _addrs(msg, "Cc"),
         "subject": str(msg.get("Subject") or ""),
@@ -89,6 +91,15 @@ def ingest(con, provider_id: str, raw: bytes, received_utc: datetime | None = No
        con.execute("SELECT 1 FROM excluded_metadata WHERE provider_id=?", (provider_id,)).fetchone() or \
        con.execute("SELECT 1 FROM replies WHERE message_id=?", (f"{p['message_id'] or provider_id}",)).fetchone():
         return {"result": "already_processed"}
+
+    # 0. A message must name exactly one sender. With none or several (e.g. "From: outsider, employee") nothing
+    #    downstream can say who sent it, so it is not stored: metadata only, like an excluded email.
+    if p["from_count"] != 1:
+        with tx(con):
+            con.execute("INSERT INTO excluded_metadata(message_id,provider_id,category,received_utc,created_utc) VALUES (?,?,?,?,?)",
+                        (p["message_id"] or provider_id, provider_id, "invalid_sender", iso(received_utc), iso(now)))
+            audit(con, "system", "email_excluded", provider_id, f"category=invalid_sender from_count={p['from_count']}", now)
+        return {"result": "excluded", "category": "invalid_sender"}
 
     # 1. Mail from an employee directory address is NOT a customer email.
     emp = con.execute("SELECT id FROM employees WHERE lower(email)=? AND active=1", (p["from_addr"],)).fetchone()
@@ -143,12 +154,22 @@ def _find_thread_case(con, p) -> int | None:
         r = con.execute("SELECT ce.case_id FROM emails e JOIN case_emails ce ON ce.email_id=e.id WHERE e.message_id=?", (i,)).fetchone()
         if r:
             return r["case_id"]
-    m = CASE_PATTERN.search(p["subject"] or "")
-    if m:
-        r = con.execute("SELECT id FROM cases WHERE case_code=?", (m.group(0),)).fetchone()
-        if r:
-            return r["id"]
+    # A Case ID in the subject links the email only when its sender already wrote on that case. Case IDs are
+    # sequential and easy to guess, so anyone else who names one gets a new case plus a review item (see below).
+    r = _mentioned_case(con, p)
+    if r and _sender_on_case(con, r["id"], p["from_addr"]):
+        return r["id"]
     return None
+
+
+def _mentioned_case(con, p):
+    m = CASE_PATTERN.search(p["subject"] or "")
+    return con.execute("SELECT id, case_code FROM cases WHERE case_code=?", (m.group(0),)).fetchone() if m else None
+
+
+def _sender_on_case(con, case_id: int, from_addr: str) -> bool:
+    return con.execute("SELECT 1 FROM case_emails ce JOIN emails e ON e.id=ce.email_id WHERE ce.case_id=? AND lower(e.from_addr)=?",
+                       (case_id, (from_addr or "").lower())).fetchone() is not None
 
 
 def _review(con, kind, case_id, email_id, detail, now):
@@ -178,6 +199,10 @@ def _route_new_email(con, p, email_id, fr, now) -> dict:
         (case_id, p["from_addr"], norm_subject(subject))).fetchall()
     for c in cand:
         _review(con, "possible_related_case", case_id, email_id, f"Possibly related to {c['case_code']} (same sender and subject, no thread evidence). Not merged.", now)
+    named = _mentioned_case(con, p)
+    if named is not None and named["id"] != case_id:
+        _review(con, "possible_related_case", case_id, email_id,
+                f"The subject names {named['case_code']}, but this sender has not written on that case before. Not linked automatically. Check whether it belongs there.", now)
     # assignment (C2, C3): manual by default.
     assigned = None
     if config.UNRESOLVED.ASSIGN_BY_MAILBOX_AUTO:  # UNRESOLVED (P7). Off by default.
