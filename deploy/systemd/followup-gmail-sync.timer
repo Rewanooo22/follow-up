@@ -1,0 +1,12 @@
+# OPTIONAL: only after Gmail is approved and authorised (docs/GMAIL.md) and FU_GMAIL_ENABLED=1.
+[Unit]
+Description=Follow-up Monitor: import new Gmail messages (read-only), every 3 minutes
+
+[Timer]
+OnCalendar=*:0/3
+Persistent=true
+RandomizedDelaySec=15
+Unit=followup-job@gmail-sync.service
+
+[Install]
+WantedBy=timers.target

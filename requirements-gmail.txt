@@ -1,0 +1,3 @@
+# Optional Gmail read-only source (docs/GMAIL.md). The core app runs without these.
+google-auth>=2.29,<3
+google-auth-oauthlib>=1.2,<2

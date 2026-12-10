@@ -47,6 +47,8 @@ def run(con, now: datetime | None = None, actor: str = "system:retention", dry_r
         out["excluded_metadata_deleted"] = con.execute("DELETE FROM excluded_metadata WHERE received_utc<=?", (iso(cut["excluded_meta"]),)).rowcount
         out["job_logs_deleted"] = con.execute("DELETE FROM job_runs WHERE started_utc<=?", (iso(cut["job_logs"]),)).rowcount
         out["login_attempts_deleted"] = con.execute("DELETE FROM login_attempts WHERE ts_utc<=?", (iso(now - timedelta(days=1)),)).rowcount
+        # ids of mail already imported (no content). Kept well beyond the Gmail polling window (default 2 days).
+        out["source_items_deleted"] = con.execute("DELETE FROM source_items WHERE done_utc<=?", (iso(now - timedelta(days=30)),)).rowcount
         out["expired_sessions_deleted"] = con.execute("DELETE FROM sessions WHERE expires_utc<=?", (iso(now),)).rowcount
         # AI results quote email text (evidence), so they expire with it (C11.1): when any email of the case has been
         # purged, or when the analysis itself is older than the customer-content limit. Rows stay (no delete), only content goes.

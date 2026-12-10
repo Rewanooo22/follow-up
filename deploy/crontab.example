@@ -6,3 +6,5 @@ MAILTO=""
 10      2 * * *  /opt/followup/deploy/run-job.sh retention  >> /var/log/followup/jobs.log 2>&1
 40      2 * * *  /opt/followup/deploy/run-job.sh backup     >> /var/log/followup/jobs.log 2>&1
 7-59/15 * * * *  /opt/followup/deploy/run-job.sh check      >> /var/log/followup/jobs.log 2>&1
+# Only after Gmail is approved and authorised (docs/GMAIL.md):
+# */3   * * * *  /opt/followup/deploy/run-job.sh gmail-sync >> /var/log/followup/jobs.log 2>&1

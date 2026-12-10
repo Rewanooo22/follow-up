@@ -233,9 +233,12 @@ def run_source(con, source, reply_handler=None) -> dict:
                 r = ingest(con, m.provider_id, m.raw, m.received_utc, reply_handler)
                 stats[r["result"]] = stats.get(r["result"], 0) + 1
                 stats["ok"] += 1
+                if hasattr(source, "mark_done"):   # a polling source skips it next time; a failed one is retried
+                    source.mark_done(con, m.provider_id)
             except Exception as e:  # one bad message must not stop the batch; it is recorded
                 stats["errors"] += 1
-                audit(con, "system", "ingest_error", m.provider_id, f"{type(e).__name__}: {e}")
+                # error CLASS only: with real mail an exception message can quote message content (e.g. decode errors)
+                audit(con, "system", "ingest_error", m.provider_id, type(e).__name__)
         con.execute("INSERT INTO sync_state(source,last_ok_utc,items_total) VALUES (?,?,?) ON CONFLICT(source) DO UPDATE SET last_ok_utc=excluded.last_ok_utc, items_total=items_total+?",
                     (source.name, iso(utcnow()), stats["ok"], stats["ok"]))
         con.execute("UPDATE job_runs SET finished_utc=?, ok=1, detail=? WHERE id=?", (iso(utcnow()), json.dumps(stats), job_id))

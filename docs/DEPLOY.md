@@ -1,5 +1,7 @@
 # Deploying the Follow-up Monitor on one server
 
+Connecting Gmail (read-only, needs approval) is a separate procedure: `docs/GMAIL.md`.
+
 This sets up the dashboard behind HTTPS, with the scheduled jobs running on their own and an alert when something
 stops working. It does **not** connect Gmail or send email: those do not exist in this build (see the README status
 table). After this guide the system runs in **shadow mode**: cases come in only through `ingest-dir`, reminders are

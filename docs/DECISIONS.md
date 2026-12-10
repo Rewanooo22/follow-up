@@ -36,9 +36,9 @@ the user.
 | C15 | Sending window Sun–Thu 09:00–17:00; a reminder due outside it is delayed to the next window; the 48-hour interval stays calendar time | `schedule.next_send_time()` |
 | C16 | Roles are Admin, Reviewer, Viewer; deadline review is Admin only | `config.CONFIRMED.ROLES`, `auth.PERMISSIONS` |
 | C17 | Passwords, login codes, tokens, HR and irrelevant messages follow the exclusion rules; they are not masked | `filters.apply_filter()` |
-| C18 | DKIM/DMARC feasibility and Gmail Sent reconciliation are gates before Phase 3 and are not assumed feasible | `mailsource.GmailSource` refuses; TV1/TV2 reported NOT TESTED |
+| C18 | DKIM/DMARC feasibility and Gmail Sent reconciliation are gates before Phase 3 and are not assumed feasible | TV1/TV2 reported NOT TESTED. `app.cli gmail-diagnose` collects TV1 evidence once Gmail is connected; it does not mark TV1 as passed |
 | C19 | Masking before storage and before any AI step is mandatory. **The exact masking method still REQUIRES APPROVAL** | `filters.mask()` implements the proposed rule-based method, labelled as an assumption below |
-| C20 | The Gmail account exists and is not connected; no OAuth, no API connection, no new accounts | no network call exists in the codebase |
+| C20 | The Gmail account exists and is not connected; no OAuth, no API connection, no new accounts | Still true: the read-only Gmail code exists but is off (`FU_GMAIL_ENABLED=0`) and holds no token. Connecting requires `gmail-auth --approved-by`, which records the approval (`docs/GMAIL.md`) |
 
 ---
 
@@ -68,7 +68,7 @@ the user.
 | V4 deadline validation gate | **DEFERRED** | The rule was never specified. The build records deadline decisions as Admin review and says so on screen. No deadline reminder depends on it |
 | D9 deadline warning lead times | **DEFERRED** | Depends on V4 |
 | Claude API extraction | **DEFERRED** | No key, no credits, not called. `ai_enabled=0` |
-| Gmail read-only connection | **NOT BUILT** | Needs OAuth and separate approval (C14, C20). The stub refuses on purpose |
+| Gmail read-only connection | **BUILT, NOT CONNECTED** | `mailsource.GmailSource`, `gmail_tools.py`. Off by default; tested against a fake API only. Needs OAuth and separate approval (C14, C20) |
 | Real sending | **NOT BUILT** | Prohibited in the build brief. Locked states, kill switch on |
 | TV1 real Gmail test | **NOT TESTED** | No Gmail connection exists |
 | TV2 real reconciliation test | **NOT TESTED** | Only the synthetic reconciliation runner exists |

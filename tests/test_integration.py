@@ -134,9 +134,10 @@ def test_email_on_resolved_case_waits_for_admin(seeded):
     assert c["status"] == "NOT_REPLIED" and c["case_code"] == "C-%06d" % r1["case_id"] and c["reopened_count"] == 1
 
 
-def test_gmail_adapter_is_a_stub_and_folder_source_reads_files(tmp_path, seeded):
+def test_gmail_is_off_by_default_and_folder_source_reads_files(tmp_path, seeded, monkeypatch):
+    monkeypatch.delenv("FU_GMAIL_ENABLED", raising=False)
     with pytest.raises(NotConnected):
-        GmailSource()
+        GmailSource(seeded)
     raw, _ = synthetic.build("x@example.com", [f"orders@{D}"], "From a file", "hello from file", message_id="file1@x")
     (tmp_path / "a.eml").write_bytes(raw)
     (tmp_path / "ignore.txt").write_text("no")
@@ -436,5 +437,5 @@ def test_migrations_are_reproducible(tmp_path):
     p = str(tmp_path / "fresh.db")
     c = db.connect(p)
     db.init_db(c); db.init_db(c)
-    assert [r[0] for r in c.execute("SELECT name FROM schema_migrations ORDER BY name")] == ["0001_init.sql", "0002_sessions_notes_sim.sql", "0050_understanding.sql", "0051_ai_queue.sql"]
+    assert [r[0] for r in c.execute("SELECT name FROM schema_migrations ORDER BY name")] == ["0001_init.sql", "0002_sessions_notes_sim.sql", "0050_understanding.sql", "0051_ai_queue.sql", "0060_source_items.sql"]
     assert c.execute("PRAGMA foreign_key_check").fetchall() == []

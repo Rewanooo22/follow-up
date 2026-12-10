@@ -1,19 +1,20 @@
 # Customer Email Follow-up Monitoring — local simulation build
 
 A working **local** implementation of the Customer Email Monitoring specification (v0.4).
-Everything runs on one machine, offline, with **synthetic data only**. It never connects to Gmail, never sends
-email, and never calls an external AI service.
+By default everything runs on one machine, offline, with **synthetic data only**. The Gmail source is read-only and
+switched off until it is approved and enabled (`docs/GMAIL.md`). The system never sends email and never calls an
+external AI service.
 
 | Item | Status |
 | --- | --- |
 | Runs locally with synthetic data | **WORKING** (tested, see "Tests") |
-| Gmail connection (read the inbox) | **NOT BUILT — deliberately out of scope for this build** (stub refuses) |
+| Gmail connection (read the inbox) | **BUILT, OFF by default, NOT CONNECTED.** Read-only (`gmail.readonly`), tested against a fake Gmail API only. Connecting needs Rory's approval: `docs/GMAIL.md` |
 | Real email sending | **NOT BUILT — locked by design** (no code path can send) |
 | n8n orchestration | **REPLACED** by plain Python jobs (`outbox.tick`, `intake.run_source`) |
 | PostgreSQL | **NOT TESTED** — the schema is SQLite; written to stay portable, but never run on PostgreSQL |
 | Claude API / AI extraction | **DEFERRED** (no key, no credits, not called) |
 | V4 deadline validation gate | **NOT IMPLEMENTED** (the business rule was never specified; see `docs/DECISIONS.md`) |
-| TV1 (real Gmail end-to-end test) | **NOT TESTED** |
+| TV1 (real Gmail end-to-end test) | **NOT TESTED**. A read-only diagnosis exists for it: `app.cli gmail-diagnose` (`docs/GMAIL.md` step 4) |
 | TV2 (real reconciliation test) | **NOT TESTED** |
 | Production deployment | **NOT DONE**. Deployment kit ready: `serve.py` (waitress), HTTPS proxy configs, systemd timers, health check and alerts. See `docs/DEPLOY.md` |
 
@@ -82,7 +83,7 @@ followup_system/
 │   ├── auth.py               scrypt passwords, server-side sessions, login rate limit, permission matrix
 │   ├── filters.py            masking (card / IBAN / national ID / labelled account) and exclusion rules
 │   ├── schedule.py           48-hour timer, Sun–Thu 09:00–17:00 send window, next-window delay
-│   ├── mailsource.py         folder source (synthetic .eml files) + Gmail stub that refuses to run
+│   ├── mailsource.py         folder source (.eml files) + Gmail read-only source (off unless FU_GMAIL_ENABLED=1)
 │   ├── intake.py             one delivery copy in: dedupe, filter, mask, thread match, case create/link
 │   ├── cases.py              case status transitions, assignment history, reopen
 │   ├── outbox.py             reminder planning, simulation states, synthetic reconciliation runner
@@ -291,7 +292,7 @@ one year / seven days / thirty days / seven days / thirty days (C11); the three 
 
 | Item | Why |
 | --- | --- |
-| Gmail read (`followup.operations0@gmail.com`) | Prohibited in the build brief; no OAuth. `python -m app.cli gmail` refuses on purpose |
+| Gmail read (`followup.operations0@gmail.com`) | Code built, read-only, switched off. Not connected: needs approval, then `gmail-auth` (`docs/GMAIL.md`) |
 | Real sending | Prohibited. No SMTP, no API, no code path that leaves the machine |
 | n8n | Not available locally. The two jobs are plain Python and are called by the CLI or the lab |
 | Claude API extraction | Deferred by the user. `ai_enabled=0`, nothing calls it |

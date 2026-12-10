@@ -33,11 +33,14 @@ def run_job(con, name: str, fn):
 # Each scheduled job and how old its last SUCCESSFUL run may be before check() complains.
 # Defaults match docs/DEPLOY.md: tick every 5 minutes, retention and backup daily. Override with env vars (minutes).
 def _limits() -> dict:
-    return {
+    lim = {
         "scheduler_tick": int(os.environ.get("FU_CHECK_TICK_MAX_MIN", "20")),
         "retention": int(os.environ.get("FU_CHECK_RETENTION_MAX_MIN", str(26 * 60))),
         "backup": int(os.environ.get("FU_CHECK_BACKUP_MAX_MIN", str(26 * 60))),
     }
+    if os.environ.get("FU_GMAIL_ENABLED", "0") == "1":   # run_source records Gmail polls as job "sync:gmail"
+        lim["sync:gmail"] = int(os.environ.get("FU_CHECK_GMAIL_MAX_MIN", "20"))
+    return lim
 
 
 def check(con, now: datetime | None = None) -> dict:
@@ -65,6 +68,9 @@ def check(con, now: datetime | None = None) -> dict:
     for r in con.execute("SELECT job, started_utc FROM job_runs WHERE finished_utc IS NULL AND started_utc<=? ORDER BY id DESC LIMIT 5",
                          (iso(now - timedelta(hours=1)),)):
         problems.append(f"{r['job']}: started at {r['started_utc']} and never finished")
+    n_err = con.execute("SELECT COUNT(*) FROM audit_log WHERE action='ingest_error' AND ts_utc>=?", (iso(now - timedelta(hours=24)),)).fetchone()[0]
+    if n_err:
+        problems.append(f"intake: {n_err} message(s) failed to import in the last 24 hours (audit log, action ingest_error); they are retried")
     for s in con.execute("SELECT * FROM sync_state WHERE last_error_utc IS NOT NULL AND (last_ok_utc IS NULL OR last_error_utc>last_ok_utc)"):
         problems.append(f"mail source {s['source']}: error at {s['last_error_utc']}: {(s['last_error'] or '')[:200]}")
     return {"ok": not problems, "checked_utc": iso(now), "problems": problems}
